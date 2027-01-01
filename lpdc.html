@@ -86,7 +86,7 @@ async function verifyLeader(){
  const a=await db.auth.getUser();user=a.data?.user;if(!user)throw new Error("Please sign in with your official LPDC account.");
  const activated=await db.rpc("activate_rseen_leadership_account_on_login");
  if(activated.error)throw activated.error;
- const card=await db.from("leadership_identity_cards").select("id,leadership_profile_id,account_status,identity_status,official_email,leadership_profiles!inner(id,full_name,position_title,profile_category,appointment_status,is_published,biography,vision,responsibilities,student_message,achievements,photo_url,tenure_start,tenure_end)").eq("account_user_id",user.id).eq("identity_status","active").eq("account_status","active").eq("leadership_profiles.is_published",true).maybeSingle();
+ const card=await db.from("leadership_identity_cards").select("id,leadership_profile_id,account_status,identity_status,official_email,leadership_profiles!inner(id,full_name,position_title,profile_category,appointment_status,is_published,biography,vision,responsibilities,student_message,achievements,photo_url,tenure_start,tenure_end)").eq("account_user_id",user.id).eq("identity_status","active").eq("account_status","active").eq("leadership_profiles.is_published",true).eq("leadership_profiles.appointment_status","appointed").maybeSingle();
  if(card.error)throw card.error;if(!card.data||!card.data.leadership_profiles)throw new Error("This account is not linked to an active, officially recognised RSEEN leadership appointment.");
  leader={...card.data.leadership_profiles,profileId:card.data.leadership_profile_id,cardId:card.data.id};
 }
