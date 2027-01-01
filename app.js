@@ -1625,7 +1625,11 @@
       if(result.error){eligibility.textContent="Could not verify eligibility: "+result.error.message;return;}
       if(!result.data){eligibility.textContent="Not eligible yet: the student's result has not been finalised.";return;}
       approved=result.data;
-      eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"% · Grade: "+(approved.rating_band||"Not assigned")+" · Overall position: "+(approved.position||"Pending")+". Ready to issue.";
+      if(Number(approved.overall_percent)<60){
+        eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"%. A minimum score of 60% is required for certificate eligibility.";
+        return;
+      }
+      eligibility.textContent="Official final score: "+Number(approved.overall_percent).toFixed(2)+"% · Grade: "+(approved.rating_band||"Not assigned")+" · Overall position: "+(approved.position||"Pending")+". Eligible to issue.";
       publish.disabled=false;
     };
     studentSelect.addEventListener("change",checkEligibility);sessionSelect.addEventListener("change",checkEligibility);
@@ -1687,7 +1691,11 @@
         approvedResult=rr.data;
         if(approvedResult){
           resultText.textContent="Final score: "+Number(approvedResult.overall_percent).toFixed(2)+"% · Grade: "+(approvedResult.rating_band||"Pending")+".";
-          
+          if(Number(approvedResult.overall_percent)<60){
+            resultText.textContent+=" A minimum score of 60% is required for a certificate.";
+            generate.disabled=true;
+            generate.textContent="Not eligible for certificate";
+          }
         }else{resultText.textContent="Your result for "+certSession.title+" has not been finalised yet. Certificate generation will unlock after official approval.";generate.disabled=true;}
       }
     }else{resultText.textContent="There is no active monthly session at the moment.";generate.disabled=true;}
@@ -5638,7 +5646,7 @@ async function renderStudentNotificationsPanel() {
     if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");
     if (portalKey === "student" && panel.id !== "logout" && session?.user && panelContent && panelContent.childElementCount) {
       try {
-        const leaderStatus=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",session.user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
+        const leaderStatus=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",session.user.id).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
         if(leaderStatus.data && !panelContent.querySelector(".rseen-dashboard-leader-banner")){
           const banner=document.createElement("section");banner.className="rseen-dashboard-leader-banner";
           const title=document.createElement("strong");title.textContent="★ RSEEN STUDENT LEADER";
