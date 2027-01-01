@@ -3105,7 +3105,7 @@ function addPanelGuidance(panel) {
     const tabs=document.createElement("div");tabs.className="leadership-tabs";tabs.style.display="flex";tabs.style.flexWrap="wrap";tabs.style.gap="8px";tabs.style.margin="12px 0";
     const body=document.createElement("div");panelContent.append(tabs,body);
     const sections=[
-      ["home","Election Home"],["apply","Leadership Applications"],["campaigns","Campaign Centre"],["vote","Election Centre"],["calendar","Election Calendar"],["council","Student Council"],["feedback","Results, Feedback & Certificates"]
+      ["home","Election Home"],["apply","Leadership Applications"],["campaigns","Campaign Centre"],["vote","Election Centre"],["calendar","Election Calendar"],["council","Student Council"],["contact","Contact Leaders"],["feedback","Results, Feedback & Certificates"]
     ];
     const show=async key=>{
       body.innerHTML="";
@@ -3189,6 +3189,29 @@ function addPanelGuidance(panel) {
         for(const e of es.data||[]){const results=await supabaseClient.rpc("get_rseen_election_results",{p_election_id:e.id});(results.data||[]).forEach(pos=>{const ranked=[...(pos.candidates||[])].sort((a,b)=>Number(b.votes||0)-Number(a.votes||0));const top=ranked[0];const tied=top&&ranked.filter(c=>Number(c.votes||0)===Number(top.votes||0)).length>1;const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=pos.position_title;const p=document.createElement("p");p.textContent=!top||Number(top.votes||0)===0?"No elected officer recorded":tied?"Result awaiting administrator tie resolution":top.full_name+" · "+e.election_year+" · "+top.votes+" vote(s)";card.append(t,p);body.append(card);});}
         if(!es.data?.length)body.textContent="The elected Student Council will appear here after an election is closed and results are published.";
         const cert=document.createElement("p");cert.textContent="Leadership service certificates: eligible elected officers can request or receive a certificate after their term is verified and completed by the administrator.";body.append(cert);return;
+      }
+      if(key==="contact"){
+        const h=document.createElement("h3");h.textContent="Contact RSEEN Leaders";body.append(h);
+        const intro=document.createElement("p");intro.textContent="Contact an appointed EXCOS member or recognised RSEEN leader for help, student representation, complaints, unfair treatment, suggestions or other concerns. Choose the leader whose responsibilities best match your concern. Messages are private to the selected leader and authorised RSEEN administrators.";body.append(intro);
+        const leaders=await supabaseClient.from("leadership_profiles").select("id,full_name,position_title,profile_category,student_user_id").eq("is_published",true).eq("appointment_status","appointed").not("student_user_id","is",null).order("display_order").order("full_name");
+        if(leaders.error){const p=document.createElement("p");p.textContent="The leadership directory could not be loaded: "+leaders.error.message;body.append(p);return;}
+        const available=(leaders.data||[]).filter(x=>x.student_user_id&&x.student_user_id!==uid);
+        if(!available.length){const p=document.createElement("p");p.textContent="No contactable appointed leaders are currently available. Please use RSEEN Help & Support for urgent assistance.";body.append(p);return;}
+        const form=document.createElement("form");form.className="leadership-admin-form";
+        const field=(label,control)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;wrap.append(control);form.append(wrap);};
+        const leader=document.createElement("select");leader.required=true;leader.innerHTML='<option value="">Choose a leader</option>';
+        available.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+" — "+x.position_title;leader.append(o);});
+        const category=document.createElement("select");category.required=true;["Request for help","Student representation / advocacy","Complaint or unfair treatment","Academic concern","Suggestion or improvement","Welfare or safety concern","Other"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;category.append(o);});
+        const subject=document.createElement("input");subject.required=true;subject.maxLength=160;subject.placeholder="Brief subject of your message";
+        const message=document.createElement("textarea");message.required=true;message.minLength=10;message.maxLength=5000;message.rows=6;message.placeholder="Explain what happened, what support you need and what outcome you are requesting. Do not include passwords or sensitive login information.";
+        field("Select leader",leader);field("Type of concern",category);field("Subject",subject);field("Your message",message);
+        const privacy=document.createElement("small");privacy.textContent="Your message is sent to the selected leader and authorised RSEEN administrators for safeguarding and follow-up. Leaders must not promise outcomes they cannot authorise.";form.append(privacy);
+        const send=document.createElement("button");send.type="submit";send.className="btn btn-primary";send.textContent="Send message";form.append(send);
+        const status=document.createElement("p");status.setAttribute("role","status");form.onsubmit=async ev=>{ev.preventDefault();const target=available.find(x=>x.id===leader.value);if(!target)return;send.disabled=true;status.textContent="Sending…";const saved=await supabaseClient.from("rseen_leadership_messages").insert({leader_profile_id:target.id,recipient_user_id:target.student_user_id,sent_by:uid,subject:"["+category.value+"] "+subject.value.trim(),message:message.value.trim()});send.disabled=false;status.textContent=saved.error?"Message could not be sent: "+saved.error.message:"Your message has been sent to "+target.full_name+". You can use this centre again if you need further assistance.";if(!saved.error)form.reset();};form.append(status);body.append(form);
+        const historyTitle=document.createElement("h3");historyTitle.textContent="Your recent messages";body.append(historyTitle);
+        const history=await supabaseClient.from("rseen_leadership_messages").select("subject,message,created_at,read_at").eq("sent_by",uid).order("created_at",{ascending:false}).limit(20);
+        if(history.error){const p=document.createElement("p");p.textContent="Message history could not be loaded.";body.append(p);}else if(!history.data?.length){const p=document.createElement("p");p.textContent="You have not contacted a leader yet.";body.append(p);}else history.data.forEach(x=>{const card=document.createElement("article");card.className="leadership-admin-card";const title=document.createElement("strong");title.textContent=x.subject;const copy=document.createElement("p");copy.textContent=x.message;const date=document.createElement("small");date.textContent=new Date(x.created_at).toLocaleString()+" · "+(x.read_at?"Read":"Sent");card.append(title,copy,date);body.append(card);});
+        return;
       }
       if(key==="feedback"){
         const h=document.createElement("h3");h.textContent="Leadership Feedback";body.append(h);
