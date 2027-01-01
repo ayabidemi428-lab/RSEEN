@@ -317,7 +317,7 @@
     currentPortal = PORTALS[portalKey];
     if (!currentPortal) return;
     if (sidebarPortal) sidebarPortal.textContent = currentPortal.label;
-    buildNav();
+    await buildNav();
     showScreen(dashboardShell);
     const { data: { session }, error } = await supabaseClient.auth.getSession();
     if (error) return renderMessage("Unable to check your secure sign-in. Please refresh and try again.");
@@ -1884,7 +1884,7 @@
     container.parentNode.insertBefore(search, container);
   }
 
-  function buildNav() {
+  async function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
     const closeMenu = () => {
@@ -1893,9 +1893,28 @@
       if (backdrop) backdrop.hidden = true;
       document.getElementById("panels-btn")?.setAttribute("aria-expanded","false");
     };
-    const visiblePanels = currentPortal === PORTALS.student
-      ? currentPortal.panels.filter(panel => !STUDENT_HIDDEN_PANEL_IDS.has(panel.id))
+    let visiblePanels = currentPortal === PORTALS.student
+      ? currentPortal.panels.filter(panel => !STUDENT_HIDDEN_PANEL_IDS.has(panel.id) && !panel.id.startsWith("leader-"))
       : currentPortal.panels;
+    if (currentPortal === PORTALS.student) {
+      const authState = await supabaseClient.auth.getUser();
+      const uid = authState.data?.user?.id;
+      if (uid) {
+        const [appointed, identity] = await Promise.all([
+          supabaseClient.from("leadership_profiles").select("id").eq("student_user_id", uid).eq("appointment_status", "appointed").eq("is_published", true).limit(1),
+          supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id").eq("account_user_id", uid).eq("identity_status", "active").in("account_status", ["active","invited"])
+        ]);
+        const profileIds = (identity.data || []).map(x => x.leadership_profile_id).filter(Boolean);
+        let cardAppointment = false;
+        if (profileIds.length) {
+          const linkedCards = await supabaseClient.from("leadership_profiles").select("id").in("id", profileIds).eq("appointment_status", "appointed").eq("is_published", true).limit(1);
+          cardAppointment = !!linkedCards.data?.length;
+        }
+        if (appointed.data?.length || cardAppointment) {
+          visiblePanels = [...visiblePanels, ...currentPortal.panels.filter(panel => panel.id.startsWith("leader-"))];
+        }
+      }
+    }
     const menuSearch = document.createElement("input");
     menuSearch.type = "search";
     menuSearch.className = "rseen-menu-search";
@@ -3839,7 +3858,7 @@ function addPanelGuidance(panel) {
   }
 
 
-  async function renderLeaderWorkspacePanel(){
+  async function renderLeaderWorkspacePanel(requestedPanelId = "leadership-workspace"){
     panelContent.innerHTML="";
     const auth=await supabaseClient.auth.getUser();const user=auth.data?.user;
     if(!user){renderMessage("Please sign in to access your leadership dashboard.");return;}
@@ -3903,6 +3922,39 @@ function addPanelGuidance(panel) {
     const resignation=section("Resignation Request");const resignForm=document.createElement("form");resignForm.className="leadership-admin-form";const reason=document.createElement("textarea");reason.required=true;reason.minLength=10;reason.maxLength=3000;reason.rows=4;reason.placeholder="Explain why you are requesting to resign from this appointment.";const resignButton=document.createElement("button");resignButton.type="submit";resignButton.className="btn btn-secondary";resignButton.textContent="Submit resignation request";resignForm.append(reason,resignButton);const resignStatus=document.createElement("div");resignation.append(resignForm,resignStatus);resignForm.onsubmit=async e=>{e.preventDefault();resignButton.disabled=true;const r=await supabaseClient.from("rseen_leadership_resignation_requests").insert({leader_profile_id:profileSelect.value,requested_by:user.id,reason:reason.value.trim()});resignButton.disabled=false;resignStatus.textContent=r.error?"Request not submitted: "+r.error.message:"Resignation request submitted for administrative review.";if(!r.error)reason.value="";};const evaluations=section("Performance Reviews");const evaluationList=document.createElement("div");evaluations.append(evaluationList);const loadEvaluations=async()=>{evaluationList.innerHTML="";const r=await supabaseClient.from("rseen_leadership_evaluations").select("period_start,period_end,rating,strengths,improvement_notes,created_at").eq("leader_profile_id",profileSelect.value).order("created_at",{ascending:false}).limit(12);if(r.error){evaluationList.textContent="Performance reviews could not load: "+r.error.message;return;}if(!r.data?.length){evaluationList.textContent="No performance reviews recorded yet.";return;}r.data.forEach(x=>{const card=document.createElement("article");card.className="leadership-admin-card";const title=document.createElement("strong");title.textContent="Rating: "+x.rating+"/5 · "+x.period_start+" to "+x.period_end;const strengths=document.createElement("p");strengths.textContent="Strengths: "+(x.strengths||"Not specified");const improve=document.createElement("p");improve.textContent="Development: "+(x.improvement_notes||"Not specified");card.append(title,strengths,improve);evaluationList.append(card);});};const messages=section("Official Messages");const messageList=document.createElement("div");messages.append(messageList);const inbox=await supabaseClient.from("rseen_leadership_messages").select("subject,message,created_at,read_at").eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(30);if(inbox.error)messageList.textContent="Messages could not load: "+inbox.error.message;else if(!inbox.data?.length)messageList.textContent="No official messages yet.";else inbox.data.forEach(x=>{const item=document.createElement("article");const title=document.createElement("strong");title.textContent=x.subject;const body=document.createElement("p");body.textContent=x.message;const date=document.createElement("small");date.textContent=new Date(x.created_at).toLocaleString();item.append(title,body,date);messageList.append(item);});
     const meetings=section("Leadership Meetings & Attendance");const meetingList=document.createElement("div");meetings.append(meetingList);const allMeetings=await supabaseClient.from("rseen_leadership_meetings").select("id,title,description,starts_at,location,status").order("starts_at",{ascending:false}).limit(30);if(allMeetings.error)meetingList.textContent="Meetings could not load: "+allMeetings.error.message;else if(!allMeetings.data?.length)meetingList.textContent="No meetings have been scheduled.";else for(const m of allMeetings.data){const item=document.createElement("article");const title=document.createElement("strong");title.textContent=m.title;const detail=document.createElement("p");detail.textContent=new Date(m.starts_at).toLocaleString()+" · "+(m.location||"Location to be announced")+" · "+m.status.toUpperCase();item.append(title,detail);const att=await supabaseClient.from("rseen_leadership_meeting_attendance").select("attendance_status").eq("meeting_id",m.id).in("leader_profile_id",unique.map(x=>x.id));if(!att.error&&att.data?.length){const a=document.createElement("small");a.textContent="Attendance: "+att.data.map(x=>x.attendance_status).join(", ");item.append(a);}meetingList.append(item);}
     profileSelect.addEventListener("change",()=>{loadReports();loadAnnouncements();loadEvaluations();});await loadReports();await loadAnnouncements();await loadEvaluations();
+    const sectionMap = {
+      "leader-profile": ["My Official Leadership Profile"],
+      "leader-identity": ["Official Leadership Identity"],
+      "leader-duties": ["Leadership responsibilities and permissions"],
+      "leader-meetings": ["Leadership Meetings & Attendance"],
+      "leader-reports": ["Monthly Activity Report"],
+      "leader-announcements": ["Submit an Announcement for Approval"],
+      "leader-reviews": ["Performance Reviews"],
+      "leader-messages": ["Official Messages"],
+      "leader-academics": ["Leadership responsibilities and permissions"]
+    };
+    if (sectionMap[requestedPanelId]) {
+      const allowed = sectionMap[requestedPanelId];
+      [...panelContent.children].forEach(node => {
+        const heading = node.querySelector?.("h3")?.textContent?.trim();
+        if (node === hero) return;
+        if (requestedPanelId === "leader-academics" && heading === allowed[0]) {
+          const grid = node.querySelector("div[style*='grid-template-columns']");
+          if (grid) [...grid.children].forEach(card => {
+            const label = card.querySelector("strong")?.textContent || "";
+            if (!["Courses & Learning","Assignments","Tests","Examinations","Academic Results","Certificates","Achievements"].includes(label)) card.remove();
+          });
+          const h = node.querySelector("h3"); if (h) h.textContent = "Academic access";
+          const ps = node.querySelectorAll("p"); ps.forEach(x => x.remove());
+          return;
+        }
+        if (!allowed.includes(heading)) node.remove();
+      });
+      if (requestedPanelId === "leader-duties") {
+        const sectionNode = [...panelContent.children].find(node => node.querySelector?.("h3")?.textContent?.trim() === allowed[0]);
+        if (sectionNode) sectionNode.querySelector("h3").textContent = "Responsibilities & Duties";
+      }
+    }
   }
 
   async function renderLeadershipManagementPanel(){
@@ -5789,7 +5841,7 @@ async function renderStudentNotificationsPanel() {
       else if (panel.id === "monthly-progress") await renderStudentMonthlyProgressPanel();
       else if (panel.id === "student-leadership") await renderStudentLeadershipPanel();
       else if (panel.id === "excos") await renderStudentExcosPanel();
-      else if (panel.id === "leadership-workspace") await renderLeaderWorkspacePanel();
+      else if (panel.id === "leadership-workspace" || panel.id.startsWith("leader-")) await renderLeaderWorkspacePanel(panel.id);
       else if (["assignments","tests","examinations"].includes(panel.id)) await renderStudentAiContentPanel(panel.id);
       else await renderDataPanel(panel);
     } else {
