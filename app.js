@@ -3115,7 +3115,7 @@ function addPanelGuidance(panel) {
       if(key==="vote"){await renderStudentElectionsPanel(body);return;}
       if(key==="apply"){
         const h=document.createElement("h3");h.textContent="Apply to Become a RSEEN Leader";body.append(h);
-        const intro=document.createElement("p");intro.textContent="Choose an available position and tell the Founder why you want to serve. Your application is private to RSEEN administration until it is approved. Approval makes you an election candidate; it does not automatically appoint you as a leader.";body.append(intro);
+        const intro=document.createElement("p");intro.textContent="The application is open to every active RSEEN student, regardless of class level, previous leadership experience or academic position. Choose an available position and tell the Founder why you want to serve. No previous leadership title is required. Your application is private to RSEEN administration until it is approved. Approval makes you an election candidate; it does not automatically appoint you as a leader.";body.append(intro);
         const auth=await supabaseClient.auth.getUser();const uid=auth.data?.user?.id;
         if(!uid){body.append(Object.assign(document.createElement("p"),{textContent:"Please sign in with your student account to apply."}));return;}
         const [profile,student,mine,elections]=await Promise.all([
@@ -3125,7 +3125,7 @@ function addPanelGuidance(panel) {
           supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status,description").eq("status","scheduled").order("election_year",{ascending:false})
         ]);
         if(profile.error||student.error||mine.error||elections.error){const p=document.createElement("p");p.textContent="Application information could not be loaded: "+(profile.error||student.error||mine.error||elections.error).message;body.append(p);return;}
-        if(!student.data||profile.data?.account_status!=="active"){const p=document.createElement("p");p.textContent="An active RSEEN student account and completed student profile are required before applying.";body.append(p);return;}
+        if(!student.data||profile.data?.account_status!=="active"){const p=document.createElement("p");p.textContent="This application is open to all active RSEEN students. Please complete or activate your student account profile before applying.";body.append(p);return;}
         const existingByElection=new Map((mine.data||[]).map(a=>[a.election_id,a]));
         const now=new Date();
         const opportunities=(elections.data||[]).filter(e=>new Date(e.starts_at)>now&&new Date(e.ends_at)>now);
