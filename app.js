@@ -1344,6 +1344,40 @@
       if(typeof canvas.toBlob==="function"){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(blob)return blob;}
       const dataUrl=canvas.toDataURL("image/png");const parts=dataUrl.split(",");const binary=atob(parts[1]);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new Blob([bytes],{type:"image/png"});
     }
+    if(isAdminId){
+      // Distinct Administration ID artwork: clean ivory face, emerald side rail and gold authority seal.
+      const emerald="#08734d",deep="#06432f",gold="#c69a3d",ink="#173b2d",cream="#fbf8ed";
+      ctx.fillStyle=cream;ctx.fillRect(0,0,W,H);
+      ctx.fillStyle=deep;ctx.fillRect(0,0,W,235);
+      ctx.fillStyle=emerald;ctx.fillRect(0,235,34,H-235);
+      rounded(18,18,W-36,H-36,34,null,gold);rounded(48,270,W-96,H-320,24,"#ffffff","#d8c28a");
+      const logo=await imageFromUrl("/assets/file_000000004b0091f4beb0df8a21e93c12.png");
+      if(logo)ctx.drawImage(logo,72,46,145,145);else text("RSEEN",145,142,54,gold,"900","center","Arial, sans-serif");
+      text("RULCONDER STUDENT EDUCATIONAL",255,82,27,"#ffffff","800","left","Arial, sans-serif");
+      text("EXAMINATION NATION",255,120,27,"#ffffff","800","left","Arial, sans-serif");
+      text("OFFICIAL ADMINISTRATION IDENTITY",255,180,33,"#f1d78e","900","left","Arial, sans-serif");
+      rounded(1190,70,320,86,20,"#f1d78e",gold);text("ADMINISTRATION",1350,124,25,deep,"900","center","Arial, sans-serif");
+      rounded(78,320,420,500,24,"#f4efdf",gold);
+      if(avatar){ctx.save();ctx.beginPath();ctx.roundRect(92,334,392,472,16);ctx.clip();ctx.drawImage(avatar,92,334,392,472);ctx.restore();}
+      else{ctx.fillStyle="#e7e1d1";ctx.fillRect(92,334,392,472);text(String(data.full_name||"A").trim().charAt(0).toUpperCase(),288,630,170,deep,"900","center","Arial, sans-serif");}
+      text("OFFICIAL ADMINISTRATOR",555,380,24,emerald,"900","left","Arial, sans-serif");
+      const adminName=String(data.full_name||"RSEEN ADMINISTRATOR");let adminSize=58;ctx.font="900 "+adminSize+"px Arial, sans-serif";while(ctx.measureText(adminName).width>850&&adminSize>30){adminSize-=2;ctx.font="900 "+adminSize+"px Arial, sans-serif";}
+      text(adminName,555,470,adminSize,ink,"900","left","Arial, sans-serif");
+      ctx.strokeStyle=gold;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(555,505);ctx.lineTo(1450,505);ctx.stroke();
+      text("OFFICIAL POSITION",555,570,19,"#64796d","800","left","Arial, sans-serif");
+      text(data.position_title||"RSEEN ADMINISTRATOR",555,620,35,deep,"900","left","Arial, sans-serif");
+      text("AUTHORITY",555,690,19,"#64796d","800","left","Arial, sans-serif");
+      text("RSEEN ADMINISTRATION",555,735,29,emerald,"900","left","Arial, sans-serif");
+      rounded(555,770,475,48,14,deep,gold);text("ACTIVE • VERIFIED ADMINISTRATOR",792,802,19,"#ffffff","900","center","Arial, sans-serif");
+      if(qr){rounded(1190,570,250,250,18,"#ffffff",gold);ctx.drawImage(qr,1210,590,210,190);text("SCAN TO VERIFY",1315,805,18,deep,"900","center","Arial, sans-serif");}
+      text("RSEEN ADMINISTRATION  •  OFFICIAL IDENTITY",W/2,925,25,deep,"900","center","Arial, sans-serif");
+      text("Governance  •  Service  •  Accountability  •  Excellence",W/2,965,20,emerald,"700","center","Arial, sans-serif");
+      text("OFFICIAL DIGITAL IDENTITY  |  VERIFY BEFORE ACCEPTANCE",W/2,1002,15,"#64796d","700","center","Arial, sans-serif");
+      const issued=new Date(data.issued_at||Date.now()).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+      text("ISSUED: "+issued,1490,1020,14,"#64796d","700","right","Arial, sans-serif");
+      if(typeof canvas.toBlob==="function"){const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(blob)return blob;}
+      const dataUrl=canvas.toDataURL("image/png");const binary=atob(dataUrl.split(",")[1]);const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return new Blob([bytes],{type:"image/png"});
+    }
     if(isLeaderId||isAdminId){
       const gold="#e7c66c",pale="#fff4d2",forest="#063b2b",deep="#02271e";
       const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,deep);bg.addColorStop(.5,forest);bg.addColorStop(1,"#0b563c");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
@@ -3563,12 +3597,44 @@ function addPanelGuidance(panel) {
   async function renderAdminIdentityPanel(){
     panelContent.innerHTML="";
     const section=document.createElement("section");section.className="admin-record-card";
-    const heading=document.createElement("h3");heading.textContent="RSEEN Administrator";
-    const intro=document.createElement("p");intro.textContent="RSEEN has one administrator account only: the Founder. No additional administrator accounts or administrator ID cards should be created.";
-    const founder=document.createElement("p");founder.textContent="To generate or download the official Founder Golden ID, open the Founder ID Card panel.";
-    const button=document.createElement("button");button.type="button";button.className="btn btn-primary";button.textContent="Open Founder ID Card";
-    button.addEventListener("click",()=>{const target=Array.from(document.querySelectorAll("[data-panel],button,a")).find(el=>String(el.textContent||"").trim().toLowerCase()==="founder id card");if(target)target.click();else if(typeof renderFounderIdPanel==="function")renderFounderIdPanel();else founder.textContent="Please open the Founder ID Card panel from the admin menu.";});
-    section.append(heading,intro,founder,button);panelContent.append(section);
+    const heading=document.createElement("h3");heading.textContent="Official RSEEN Administration ID Card";
+    const intro=document.createElement("p");intro.textContent="Generate the separate RSEEN Administration ID Card. This card has its own administrative design and verification identity; it is different from the Founder Golden ID. RSEEN currently has one administrator: the Founder.";
+    const select=document.createElement("select");select.className="form-control";select.setAttribute("aria-label","Select administrator");
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Loading the Founder administrator account…";select.append(placeholder);
+    const refresh=document.createElement("button");refresh.type="button";refresh.className="btn btn-secondary";refresh.textContent="Refresh administrator";
+    const generate=document.createElement("button");generate.type="button";generate.className="btn btn-primary";generate.textContent="Generate Administration ID Card";generate.disabled=true;
+    const preview=document.createElement("img");preview.alt="RSEEN Administration ID Card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:18px;box-shadow:0 12px 34px rgba(10,70,48,.18)";
+    const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+    async function loadCandidates(){
+      refresh.disabled=true;generate.disabled=true;status.textContent="Loading the active administrator account…";
+      try{
+        const result=await supabaseClient.rpc("get_rseen_admin_id_candidates");if(result.error)throw result.error;
+        const rows=Array.isArray(result.data)?result.data:[];
+        select.innerHTML="";
+        const first=document.createElement("option");first.value="";first.textContent=rows.length?"Select the Founder administrator":"No active administrator account was found";select.append(first);
+        rows.forEach(row=>{const option=document.createElement("option");option.value=row.user_id;option.textContent=(row.full_name||"RSEEN Administrator")+" — "+(row.role==="super_admin"?"Founder / sole administrator":"Administrator");select.append(option);});
+        if(rows.length===1){select.value=rows[0].user_id;generate.disabled=false;}
+        status.textContent=rows.length?"One active RSEEN administrator is available. The Administration ID is separate from the Founder Golden ID.":"No eligible administrator account is available.";
+      }catch(error){select.innerHTML="";const option=document.createElement("option");option.value="";option.textContent="Unable to load administrator";select.append(option);status.textContent=error.message||"Administrator list could not be loaded.";}
+      finally{refresh.disabled=false;}
+    }
+    select.addEventListener("change",()=>{generate.disabled=!select.value;});
+    refresh.addEventListener("click",loadCandidates);
+    generate.addEventListener("click",async()=>{
+      if(!select.value){status.textContent="Select the Founder administrator first.";return;}
+      generate.disabled=true;refresh.disabled=true;status.textContent="Verifying administrator access and generating the separate Administration ID…";
+      try{
+        const issued=await supabaseClient.rpc("generate_rseen_admin_identity",{p_admin_user_id:select.value});if(issued.error)throw issued.error;
+        const data=issued.data;if(!data||!data.verification_token||!data.full_name)throw new Error("The server did not return complete administrator identity details.");
+        const blob=await buildRseenDownloadBlob("admin_id",data);if(!(blob instanceof Blob)||!blob.size)throw new Error("The Administration ID image could not be created.");
+        const url=URL.createObjectURL(blob);preview.src=url;window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+        const link=document.createElement("a");link.href=url;link.download="RSEEN-Administration-ID.png";document.body.append(link);link.click();link.remove();
+        status.textContent="RSEEN Administration ID generated and downloaded successfully. This is a separate card from the Founder Golden ID.";
+      }catch(error){status.textContent=error.message||"Administration ID could not be generated.";}
+      finally{generate.disabled=!select.value;refresh.disabled=false;}
+    });
+    section.append(heading,intro,select,refresh,generate,preview,status);panelContent.append(section);
+    await loadCandidates();
   }
 
   async function renderLeadershipIdentityPanel(){
