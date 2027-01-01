@@ -3200,7 +3200,7 @@ function addPanelGuidance(panel) {
         for(const e of es.data||[]){
           const p=await supabaseClient.from("rseen_election_positions").select("id,position_title").eq("election_id",e.id).order("display_order");
           for(const position of p.data||[]){
-            const cs=await supabaseClient.from("rseen_election_candidates").select("full_name,class_level,qualifications,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan").eq("position_id",position.id).order("full_name");
+            const cs=await supabaseClient.from("rseen_election_candidates").select("full_name,class_level,qualifications,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan").eq("position_id",position.id).eq("is_disqualified",false).order("full_name");
             for(const c of cs.data||[]){
               campaignCount++;
               const card=document.createElement("section");card.className="leadership-admin-card";
@@ -3295,7 +3295,7 @@ function addPanelGuidance(panel) {
         for(const position of positions.data||[]){
           const section=document.createElement("section");section.className="leadership-admin-card";
           const h=document.createElement("h4");h.textContent=position.position_title;section.append(h);
-          const candidates=await supabaseClient.from("rseen_election_candidates").select("id,full_name,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan,qualifications,class_level").eq("position_id",position.id).order("full_name");
+          const candidates=await supabaseClient.from("rseen_election_candidates").select("id,full_name,biography,manifesto,photo_url,campaign_poster_url,campaign_video_url,campaign_slogan,qualifications,class_level").eq("position_id",position.id).eq("is_disqualified",false).order("full_name");
           if(candidates.error){const p=document.createElement("p");p.textContent="Candidates unavailable.";section.append(p);}
           else if(!candidates.data?.length){const p=document.createElement("p");p.textContent="Candidates will be announced by the election administrator.";section.append(p);}
           else {
@@ -3466,7 +3466,8 @@ function addPanelGuidance(panel) {
             const manifesto=document.createElement("p");manifesto.textContent="Manifesto: "+(c.manifesto||"Not supplied");candidateAdmin.append(manifesto);
             if(c.campaign_poster_url){const poster=document.createElement("a");poster.href=c.campaign_poster_url;poster.target="_blank";poster.rel="noopener";poster.textContent="View campaign poster";candidateAdmin.append(poster);}
             if(c.campaign_video_url){const video=document.createElement("a");video.href=c.campaign_video_url;video.target="_blank";video.rel="noopener";video.textContent="View campaign video";candidateAdmin.append(video);}
-            if(election.status!=="closed"&&election.status!=="cancelled"){const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove candidate";remove.onclick=async()=>{if(!window.confirm("Remove "+c.full_name+" from this election?"))return;const del=await supabaseClient.from("rseen_election_candidates").delete().eq("id",c.id);status.textContent=del.error?"Could not remove candidate: "+del.error.message:"Candidate removed.";if(!del.error)await load();};candidateAdmin.append(remove);}
+            const candidateState=document.createElement("p");candidateState.textContent=c.is_disqualified?"DISQUALIFIED"+(c.disqualification_reason?" — "+c.disqualification_reason:""):"Approved candidate";candidateAdmin.append(candidateState);
+            if(election.status!=="closed"&&election.status!=="cancelled"){const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent=c.is_disqualified?"Restore candidate":"Disqualify candidate";remove.onclick=async()=>{let reason=c.disqualification_reason||"";if(!c.is_disqualified){reason=window.prompt("Enter the reason for disqualifying "+c.full_name+":");if(reason===null)return;if(!reason.trim()){status.textContent="A reason is required.";return;}}else{reason=window.prompt("Optional reason for restoring "+c.full_name+":","");if(reason===null)return;}const upd=await supabaseClient.from("rseen_election_candidates").update({is_disqualified:!c.is_disqualified,disqualification_reason:c.is_disqualified?(reason.trim()||null):reason.trim(),disqualified_at:c.is_disqualified?null:new Date().toISOString(),disqualified_by:c.is_disqualified?null:(await supabaseClient.auth.getUser()).data.user.id}).eq("id",c.id);status.textContent=upd.error?"Candidate status could not be changed: "+upd.error.message:c.is_disqualified?"Candidate restored.":"Candidate disqualified and removed from voting eligibility.";if(!upd.error)await load();};candidateAdmin.append(remove);}
             card.append(candidateAdmin);
           });
           if(election.status!=="closed"&&election.status!=="cancelled"){
