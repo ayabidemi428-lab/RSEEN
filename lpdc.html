@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#075b39">
+<meta name="robots" content="noindex,nofollow">
+<title>LPDC | RSEEN Leaders Private Dashboard Control</title>
+<link rel="icon" href="/assets/rseen-academic-crest-2027.png">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#173b2c;background:#f3f8f4;--green:#075b39;--deep:#043d29;--line:#dce9e0;--muted:#60776b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#edf7f0,#fff 58%,#e9f4ed)}button,input,textarea{font:inherit}button{cursor:pointer}
+.shell{max-width:1160px;margin:auto;padding:22px 16px 46px}.brand{display:flex;align-items:center;gap:12px;margin:4px 0 24px}.brand img{width:54px;height:54px;object-fit:contain}.brand strong{display:block;color:var(--green);font-size:1.1rem;letter-spacing:.1em}.brand span{display:block;color:var(--muted);font-size:.77rem}
+.auth-card,.panel,.welcome{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 35px #0b58300d}.auth-card{max-width:480px;margin:5vh auto;padding:28px}.eyebrow{color:#16804d;font-size:.72rem;font-weight:800;letter-spacing:.14em}.auth-card h1{color:var(--deep);font-size:1.7rem;margin:8px 0}.muted{color:var(--muted);line-height:1.55}.field{display:grid;gap:7px;margin:16px 0}.field label{font-weight:700;font-size:.88rem}.field input,.field textarea{width:100%;padding:13px;border:1px solid #cbdacf;border-radius:10px;background:#fff;color:#173b2c;outline:none}.field input:focus,.field textarea:focus{border-color:#138653;box-shadow:0 0 0 3px #1386531a}.primary,.secondary,.navbtn{border:0;border-radius:10px;padding:12px 16px;font-weight:800}.primary{background:var(--green);color:white;width:100%}.secondary{background:#eaf4ed;color:var(--green)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions .primary{flex:1}.status{min-height:24px;margin:14px 0 0;font-size:.88rem;color:#a33}.status.ok{color:#087a49}.switch{text-align:center;margin-top:18px;font-size:.9rem}.switch button{border:0;background:none;color:#087a49;font-weight:800;text-decoration:underline}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--green);color:#fff;padding:18px 20px;border-radius:18px}.topbar h1{margin:0;font-size:1.35rem}.topbar p{margin:5px 0 0;color:#d9f0e2;font-size:.86rem}.topbar button{background:#fff;color:var(--green);border:0;border-radius:9px;padding:10px 13px;font-weight:800}
+.workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px;margin-top:16px}.sidebar{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;height:max-content;position:sticky;top:12px}.navbtn{display:block;width:100%;text-align:left;background:transparent;color:#365c49;padding:12px;margin:2px 0}.navbtn.active,.navbtn:hover{background:#eaf5ed;color:var(--green)}.content{min-width:0}.panel{padding:22px;min-height:340px}.panel h2{margin:0 0 8px;color:var(--deep)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}.stat{border:1px solid var(--line);border-radius:13px;padding:16px;background:#fbfdfb}.stat strong{display:block;color:var(--green);font-size:1.05rem}.stat small{color:var(--muted)}.record{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:#fcfefc}.record h3{margin:0 0 7px;font-size:1rem}.record p{white-space:pre-wrap;color:#4f6a5b;line-height:1.55;margin:6px 0}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.navbtn{text-align:center;font-size:.8rem;padding:10px 5px}.topbar{align-items:flex-start}.panel{padding:17px}.formrow{grid-template-columns:1fr}.auth-card{margin:2vh auto;padding:22px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="brand"><img src="/assets/rseen-academic-crest-2027.png" alt="RSEEN crest"><div><strong>RSEEN</strong><span>Leaders Private Dashboard Control</span></div></div>
+  <section id="auth" class="auth-card">
+    <div class="eyebrow">PRIVATE LEADERSHIP ACCESS</div>
+    <h1 id="authTitle">LPDC Sign In</h1>
+    <p id="authIntro" class="muted">This secure workspace is only for leaders with an official RSEEN appointment and a linked leadership identity.</p>
+    <form id="loginForm">
+      <div class="field"><label for="loginEmail">Official leader Gmail</label><input id="loginEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="loginPassword">Private password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+      <button class="primary" type="submit">Sign in to LPDC</button>
+    </form>
+    <form id="activationForm" class="hidden">
+      <div class="field"><label for="activationEmail">Official registered Gmail</label><input id="activationEmail" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="activationCode">One-time activation code</label><input id="activationCode" type="text" minlength="12" maxlength="12" autocapitalize="characters" autocomplete="one-time-code" required></div>
+      <button class="primary" type="submit">Verify appointment and activate</button>
+    </form>
+    <form id="passwordForm" class="hidden">
+      <p class="muted">Your official email has been verified. Create a private password for future LPDC sign-ins.</p>
+      <div class="field"><label for="newPassword">Create password (at least 8 characters)</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+      <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></div>
+      <button class="primary" type="submit">Create my LPDC password</button>
+    </form>
+    <p id="authStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="authSwitch" class="switch"><button type="button" id="showActivation">Have an activation code? Activate your account</button><br><button type="button" id="forgotPassword">Forgot password?</button></div>
+    <p class="switch"><a href="/" style="color:#087a49">← Return to RSEEN home</a></p>
+  </section>
+  <section id="dashboard" class="hidden">
+    <div class="topbar"><div><h1 id="leaderHeading">RSEEN Leadership Workspace</h1><p id="leaderSub">Your official private leadership account</p></div><button id="logoutBtn" type="button">Log out</button></div>
+    <div class="workspace">
+      <nav class="sidebar" id="nav">
+        <button class="navbtn active" data-panel="overview">Overview</button>
+        <button class="navbtn" data-panel="profile">My Leadership Profile</button>
+        <button class="navbtn" data-panel="duties">Duties & Responsibilities</button>
+        <button class="navbtn" data-panel="meetings">Meetings & Attendance</button>
+        <button class="navbtn" data-panel="reports">Monthly Reports</button>
+        <button class="navbtn" data-panel="announcements">Announcement Requests</button>
+        <button class="navbtn" data-panel="messages">Official Messages</button>
+        <button class="navbtn" data-panel="reviews">Performance Reviews</button>
+        <button class="navbtn" data-panel="resignation">Resignation Request</button>
+      </nav>
+      <main class="content"><section id="panelContent" class="panel" aria-live="polite"><p class="muted">Loading your private workspace…</p></section></main>
+    </div>
+  </section>
+</div>
+<script>
+(function(){
+"use strict";
+const URL="https://mwqqvkrbbwedavmajgyx.supabase.co";
+const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cXF2a3JiYndlZGF2bWFqZ3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MDM5MDEsImV4cCI6MjExNDE3OTkwMX0.1v3fizMcrVQbcwdkp0aCXf9G7u9kNf2liHz_EIMlSx8";
+const db=window.supabase.createClient(URL,KEY,{auth:{storageKey:"rseen-lpdc-auth-v1",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let leader=null,user=null;
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function status(message,ok=false){$("authStatus").textContent=message;$("authStatus").className="status"+(ok?" ok":"");}
+function authMode(mode){
+ $("auth").classList.remove("hidden");$("dashboard").classList.add("hidden");
+ $("loginForm").classList.toggle("hidden",mode!=="login");$("activationForm").classList.toggle("hidden",mode!=="activate");$("passwordForm").classList.toggle("hidden",mode!=="password");
+ $("authSwitch").classList.toggle("hidden",mode==="password");
+ $("authTitle").textContent=mode==="activate"?"Activate your LPDC account":mode==="password"?"Create your private password":"LPDC Sign In";
+ $("authIntro").textContent=mode==="activate"?"Use the official email address registered by the RSEEN Founder and the one-time code issued with your leadership ID.":mode==="password"?"Complete your secure account setup. Your password will be used for future LPDC sign-ins.":"This secure workspace is only for leaders with an official RSEEN appointment and a linked leadership identity.";
+ status("");
+}
+function record(title,body,meta=""){const el=document.createElement("article");el.className="record";const h=document.createElement("h3");h.textContent=title;el.append(h);if(meta){const m=document.createElement("small");m.textContent=meta;m.style.color="#16804d";el.append(m);}const p=document.createElement("p");p.textContent=body||"No details have been added yet.";el.append(p);return el;}
+async function verifyLeader(){
+ const a=await db.auth.getUser();user=a.data?.user;if(!user)throw new Error("Please sign in with your official LPDC account.");
+ const activated=await db.rpc("activate_rseen_leadership_account_on_login");
+ if(activated.error)throw activated.error;
+ const card=await db.from("leadership_identity_cards").select("id,leadership_profile_id,account_status,identity_status,official_email,leadership_profiles!inner(id,full_name,position_title,profile_category,appointment_status,is_published,biography,vision,responsibilities,student_message,achievements,photo_url,tenure_start,tenure_end)").eq("account_user_id",user.id).eq("identity_status","active").eq("account_status","active").eq("leadership_profiles.is_published",true).maybeSingle();
+ if(card.error)throw card.error;if(!card.data||!card.data.leadership_profiles)throw new Error("This account is not linked to an active, officially recognised RSEEN leadership appointment.");
+ leader={...card.data.leadership_profiles,profileId:card.data.leadership_profile_id,cardId:card.data.id};
+}
+async function openDashboard(){
+ $("auth").classList.add("hidden");$("dashboard").classList.remove("hidden");
+ $("leaderHeading").textContent=leader.full_name+" — "+leader.position_title;
+ $("leaderSub").textContent="Leaders Private Dashboard Control · "+(leader.profile_category==="excos"?"EXCOS":"Official Leadership");
+ await showPanel("overview");
+}
+function addList(target,rows,mapper){if(!rows?.length){target.append(record("Nothing to display","There are no records available in this section yet."));return;}rows.forEach(row=>target.append(mapper(row)));}
+async function showPanel(name){
+ document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));
+ const root=$("panelContent");root.innerHTML="";const h=document.createElement("h2");root.append(h);
+ const addText=(title,body)=>root.append(record(title,body));
+ if(name==="overview"){h.textContent="Leadership Overview";root.append(record("Welcome, "+leader.full_name,"This is your private RSEEN leadership workspace. Use the sections to review your appointment, responsibilities, meetings, reports and official communication.",leader.position_title));const grid=document.createElement("div");grid.className="grid";[[leader.position_title,"Official position"],[leader.appointment_status||"Appointment record","Appointment status"],[leader.tenure_start||"Not specified","Tenure begins"],[leader.tenure_end||"Not specified","Tenure ends"]].forEach(([v,l])=>{const x=document.createElement("div");x.className="stat";const b=document.createElement("strong");b.textContent=v;const sm=document.createElement("small");sm.textContent=l;x.append(b,sm);grid.append(x);});root.append(grid);addText("Your leadership vision",leader.vision);addText("Message to the RSEEN community",leader.student_message);return;}
+ if(name==="profile"){h.textContent="My Leadership Profile";if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Leadership profile";img.style.cssText="width:104px;height:104px;border-radius:50%;object-fit:cover";root.append(img);}addText("Full name",leader.full_name);addText("Official position",leader.position_title);addText("Biography",leader.biography);addText("Vision",leader.vision);addText("Achievements",leader.achievements);addText("Appointment category",leader.profile_category);return;}
+ if(name==="duties"){h.textContent="Duties & Responsibilities";addText("Official responsibilities",leader.responsibilities);addText("Appointment",leader.position_title+" · "+(leader.appointment_status||"Recorded"));addText("Leadership conduct","Use this workspace responsibly. Your appointment does not grant Founder or administrator permissions. Administrative changes remain with authorised RSEEN administration.");return;}
+ if(name==="meetings"){h.textContent="Meetings & Attendance";const [meet,att]=await Promise.all([db.from("rseen_leadership_meetings").select("id,title,description,starts_at,location,status").order("starts_at",{ascending:false}).limit(50),db.from("rseen_leadership_meeting_attendance").select("meeting_id,attendance_status,marked_at").eq("leader_profile_id",leader.profileId)]);if(meet.error||att.error){addText("Unable to load meetings",(meet.error||att.error).message);return;}const map=new Map((att.data||[]).map(x=>[x.meeting_id,x]));addList(root,meet.data,(x)=>record(x.title,(x.description||"")+(x.location?"\nLocation: "+x.location:"")+"\nStatus: "+x.status+"\nAttendance: "+(map.get(x.id)?.attendance_status||"Not marked"),x.starts_at?new Date(x.starts_at).toLocaleString():"Date to be confirmed"));return;}
+ if(name==="reports"){h.textContent="Monthly Activity Reports";const form=document.createElement("form");form.innerHTML='<div class="field"><label for="reportMonth">Report month</label><input id="reportMonth" type="month" required></div><div class="field"><label for="reportTitle">Report title</label><input id="reportTitle" maxlength="160" required></div><div class="field"><label for="reportBody">Activities, outcomes and challenges</label><textarea id="reportBody" rows="5" maxlength="8000" required></textarea></div><button class="primary">Submit monthly report</button><p class="status" id="formStatus"></p>';root.append(form);form.onsubmit=async e=>{e.preventDefault();const month=$("reportMonth").value+"-01";const r=await db.from("rseen_leadership_reports").insert({leader_profile_id:leader.profileId,submitted_by:user.id,report_month:month,report_title:$("reportTitle").value.trim(),report_body:$("reportBody").value.trim()});$("formStatus").textContent=r.error?r.error.message:"Your report has been submitted for administrative review.";if(!r.error)form.reset();};const r=await db.from("rseen_leadership_reports").select("report_month,report_title,report_body,status,admin_feedback,created_at").eq("leader_profile_id",leader.profileId).order("created_at",{ascending:false}).limit(30);if(r.error){addText("Report history unavailable",r.error.message);return;}root.append(record("Previous submissions",""));addList(root,r.data,x=>record(x.report_title,x.report_body+"\nReview status: "+x.status+(x.admin_feedback?"\nAdmin feedback: "+x.admin_feedback:""),x.report_month));return;}
+ if(name==="announcements"){h.textContent="Announcement Requests";const form=document.createElement("form");form.innerHTML='<div class="field"><label for="announcementTitle">Announcement title</label><input id="announcementTitle" maxlength="160" required></div><div class="field"><label for="announcementBody">Message for review</label><textarea id="announcementBody" rows="4" maxlength="4000" required></textarea></div><button class="primary">Submit for Founder approval</button><p class="status" id="formStatus"></p>';root.append(form);form.onsubmit=async e=>{e.preventDefault();const r=await db.from("rseen_leadership_announcements").insert({leader_profile_id:leader.profileId,submitted_by:user.id,title:$("announcementTitle").value.trim(),message:$("announcementBody").value.trim(),status:"pending"});$("formStatus").textContent=r.error?r.error.message:"Announcement submitted. It will not be published until approved.";if(!r.error)form.reset();};const r=await db.from("rseen_leadership_announcements").select("title,message,status,admin_feedback,created_at").eq("leader_profile_id",leader.profileId).order("created_at",{ascending:false}).limit(30);if(r.error){addText("Requests unavailable",r.error.message);return;}addList(root,r.data,x=>record(x.title,x.message+"\nStatus: "+x.status+(x.admin_feedback?"\nFeedback: "+x.admin_feedback:""),new Date(x.created_at).toLocaleString()));return;}
+ if(name==="messages"){h.textContent="Official Messages";const r=await db.from("rseen_leadership_messages").select("subject,message,created_at,read_at").eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(50);if(r.error){addText("Messages unavailable",r.error.message);return;}addList(root,r.data,x=>record(x.subject,x.message,x.read_at?"Read · ":"Unread · "+new Date(x.created_at).toLocaleString()));return;}
+ if(name==="reviews"){h.textContent="Performance Reviews";const r=await db.from("rseen_leadership_evaluations").select("period_start,period_end,rating,strengths,improvement_notes,created_at").eq("leader_profile_id",leader.profileId).order("created_at",{ascending:false}).limit(30);if(r.error){addText("Reviews unavailable",r.error.message);return;}addList(root,r.data,x=>record("Rating: "+x.rating+"/5","Strengths: "+(x.strengths||"Not specified")+"\nAreas to improve: "+(x.improvement_notes||"Not specified"),x.period_start+" to "+x.period_end));return;}
+ if(name==="resignation"){h.textContent="Resignation Request";root.append(record("Official process","If you wish to resign from your RSEEN appointment, submit a written request here. It will be reviewed by the Founder/authorised administration; submitting a request does not automatically end your appointment."));const form=document.createElement("form");form.innerHTML='<div class="field"><label for="resignReason">Reason for request</label><textarea id="resignReason" rows="5" minlength="10" maxlength="3000" required></textarea></div><button class="primary">Submit resignation request</button><p class="status" id="formStatus"></p>';root.append(form);form.onsubmit=async e=>{e.preventDefault();const r=await db.from("rseen_leadership_resignation_requests").insert({leader_profile_id:leader.profileId,requested_by:user.id,reason:$("resignReason").value.trim(),status:"pending"});$("formStatus").textContent=r.error?r.error.message:"Your request has been sent for official review.";if(!r.error)form.reset();};const r=await db.from("rseen_leadership_resignation_requests").select("reason,status,admin_feedback,created_at").eq("leader_profile_id",leader.profileId).eq("requested_by",user.id).order("created_at",{ascending:false}).limit(10);if(r.error){addText("Request history unavailable",r.error.message);return;}addList(root,r.data,x=>record("Request · "+x.status,x.reason+(x.admin_feedback?"\nFeedback: "+x.admin_feedback:""),new Date(x.created_at).toLocaleString()));return;}
+}
+$("showActivation").onclick=()=>authMode("activate");
+$("loginForm").onsubmit=async e=>{e.preventDefault();status("Checking your private leadership account…");const r=await db.auth.signInWithPassword({email:$("loginEmail").value.trim().toLowerCase(),password:$("loginPassword").value});if(r.error){status(r.error.message);return;}try{await verifyLeader();await openDashboard();}catch(err){await db.auth.signOut({scope:"local"});status(err.message||"This account is not authorised for LPDC.");}};
+$("activationForm").onsubmit=async e=>{e.preventDefault();status("Verifying your official email and one-time code…");const r=await fetch(URL+"/functions/v1/rseen-leadership-account-activation",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify({email:$("activationEmail").value.trim().toLowerCase(),activation_code:$("activationCode").value.trim().toUpperCase()})});const data=await r.json().catch(()=>({}));if(!r.ok){status(data.error||"Activation could not be completed.");return;}status(data.message||"Invitation sent. Check your email.",true);$("activationForm").reset();};
+$("passwordForm").onsubmit=async e=>{e.preventDefault();const p=$("newPassword").value;if(p.length<8||p!==$("confirmPassword").value){status("Enter matching passwords with at least 8 characters.");return;}status("Saving your private password…");const r=await db.auth.updateUser({password:p});if(r.error){status(r.error.message);return;}try{await verifyLeader();history.replaceState({},document.title,"/lpdc.html");await openDashboard();}catch(err){status(err.message||"Password saved, but leadership access could not be confirmed.");}};
+$("forgotPassword").onclick=async()=>{const email=$("loginEmail").value.trim().toLowerCase();if(!email){status("Enter your official email address first.");return;}const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/lpdc.html?reset=1"});status(r.error?r.error.message:"If this official account exists, a secure password-reset link has been sent.",!r.error);};
+$("logoutBtn").onclick=async()=>{await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");};
+$("nav").addEventListener("click",e=>{const b=e.target.closest("[data-panel]");if(b)showPanel(b.dataset.panel).catch(err=>{$("panelContent").textContent=err.message;});});
+db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"&&session?.user){authMode("password");}else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&new URLSearchParams(location.search).has("setup")){authMode("password");}});
+(async()=>{const params=new URLSearchParams(location.search);const session=await db.auth.getSession();if(session.data?.session){if(params.has("setup")||params.has("reset")){authMode("password");return;}try{await verifyLeader();await openDashboard();}catch(_){await db.auth.signOut({scope:"local"});authMode("login");}}else if(params.has("setup")||params.has("reset")){authMode("password");status("Open the secure invitation or password-reset link from your email again if this page has no active setup session.");}else authMode("login");})();
+})();
+</script>
+</body>
+</html>
