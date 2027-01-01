@@ -3845,8 +3845,7 @@ function addPanelGuidance(panel) {
         const code=issued.data?.activation_code;
         if(!code)throw new Error("No new code was returned. This leader may already have a linked account; use password recovery.");
         codeText.textContent=code;
-        const copyNow=copy.cloneNode(true);copyNow.onclick=copy.onclick;
-        codeBox.append(codeTitle,codeText,codeNote,copyNow);codeBox.hidden=false;
+        codeBox.hidden=false;
         status.textContent="Activation code generated. Give it privately to "+activeLeaderForCode.full_name+". It expires in 90 days and can be used once.";
         codeButton.textContent="Generate New Activation Code";
       }catch(error){status.textContent="Activation code could not be generated: "+(error.message||"Please try again.");}
