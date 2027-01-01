@@ -254,7 +254,7 @@
   }
   async function showRseenDeviceNotification(title, body, tag) {
     if (!rseenNotificationsEnabled()) return;
-    const options = { body: String(body || "You have a new RSEEN update.").slice(0, 180), icon: "/assets/file_000000009e009210a5c4a2741a91a7b1.png", badge: "/assets/file_000000009e009210a5c4a2741a91a7b1.png", tag: String(tag || "rseen-update"), renotify: false, data: { url: "/?portal=student" } };
+    const options = { body: String(body || "You have a new RSEEN update.").slice(0, 180), icon: "/assets/file_000000004b0091f4beb0df8a21e93c12.png", badge: "/assets/file_000000004b0091f4beb0df8a21e93c12.png", tag: String(tag || "rseen-update"), renotify: false, data: { url: "/?portal=student" } };
     try {
       if ("serviceWorker" in navigator) { const registration = await navigator.serviceWorker.ready; await registration.showNotification(String(title || "RSEEN update"), options); }
       else new Notification(String(title || "RSEEN update"), options);
@@ -1314,7 +1314,7 @@
       ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle=gold;ctx.lineWidth=2;for(let x=-H;x<W;x+=46){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+H,H);ctx.stroke();}ctx.restore();
       ctx.strokeStyle=gold;ctx.lineWidth=5;
       for(const [x,y,sx,sy] of [[62,62,1,1],[W-62,62,-1,1],[62,H-62,1,-1],[W-62,H-62,-1,-1]]){ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.beginPath();ctx.moveTo(0,112);ctx.bezierCurveTo(8,20,72,0,140,18);ctx.bezierCurveTo(92,62,58,90,0,112);ctx.stroke();for(let n=0;n<3;n++){ctx.beginPath();ctx.ellipse(45+n*25,76-n*23,30,11,-.55,0,Math.PI*2);ctx.stroke();}ctx.restore();}
-      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      const logo=await imageFromUrl("/assets/file_000000004b0091f4beb0df8a21e93c12.png");
       if(logo){ctx.save();ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=18;ctx.drawImage(logo,78,72,190,190);ctx.restore();}
       else{text("RSEEN",170,178,62,gold,"900","center","Arial, sans-serif");}
       text("RULCONDER STUDENT EDUCATIONAL",310,112,29,pale,"800","left","Arial, sans-serif");
@@ -1349,7 +1349,7 @@
       const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,deep);bg.addColorStop(.5,forest);bg.addColorStop(1,"#0b563c");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
       rounded(18,18,W-36,H-36,42,null,gold);rounded(38,38,W-76,H-76,30,null,"#a77d2e");
       ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle=gold;ctx.lineWidth=2;for(let x=-H;x<W;x+=46){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+H,H);ctx.stroke();}ctx.restore();
-      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      const logo=await imageFromUrl("/assets/file_000000004b0091f4beb0df8a21e93c12.png");
       if(logo)ctx.drawImage(logo,78,72,175,175);else text("RSEEN",165,170,58,gold,"900","center","Arial, sans-serif");
       text("RULCONDER STUDENT EDUCATIONAL",300,112,28,pale,"800","left","Arial, sans-serif");
       text("EXAMINATION NATION",300,150,28,pale,"800","left","Arial, sans-serif");
@@ -1403,7 +1403,7 @@
         ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.beginPath();ctx.moveTo(0,105);ctx.bezierCurveTo(8,20,70,0,135,18);ctx.bezierCurveTo(90,58,55,88,0,105);ctx.stroke();
         for(let n=0;n<3;n++){ctx.beginPath();ctx.ellipse(45+n*24,70-n*22,30,11,-.55,0,Math.PI*2);ctx.stroke();}ctx.restore();
       }
-      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      const logo=await imageFromUrl("/assets/file_000000004b0091f4beb0df8a21e93c12.png");
       if(logo){ctx.drawImage(logo,72,65,175,175);}
       else{text("RSEEN",160,155,56,isPro?"#ffe17a":"#075b39","900","center","Arial, sans-serif");}
       text("RSEEN",310,112,82,isPro?"#ffe17a":"#075b39","900","left","Arial, sans-serif");
@@ -1478,7 +1478,7 @@
       const drawLaurel=(x,flip)=>{ctx.save();ctx.translate(x,0);ctx.scale(flip,1);ctx.strokeStyle=accent2;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,420);ctx.bezierCurveTo(95,530,95,760,0,875);ctx.stroke();for(let k=0;k<8;k++){const y=470+k*48;ctx.beginPath();ctx.ellipse(28,y,35,13,-.65,0,Math.PI*2);ctx.stroke();}ctx.restore();};
       drawLaurel(75,1);drawLaurel(W-75,-1);
       // Official RSEEN logo from the exact live-site asset path.
-      const logo=await imageFromUrl("/assets/file_000000009e009210a5c4a2741a91a7b1.png");
+      const logo=await imageFromUrl("/assets/file_000000004b0091f4beb0df8a21e93c12.png");
       if(logo){const lw=190,lh=190;ctx.drawImage(logo,(W-lw)/2,55,lw,lh);}
       text("RULCONDER STUDENT",W/2,275,25,"#075b39","900","center","Arial, sans-serif");
       text("EDUCATIONAL EXAMINATION NATION",W/2,310,25,"#075b39","900","center","Arial, sans-serif");
