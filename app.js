@@ -5575,13 +5575,15 @@ async function renderStudentNotificationsPanel() {
     const composer=document.createElement("textarea");composer.rows=3;composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
     const emojiBar=document.createElement("div");emojiBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
     ["😀","😂","🥰","❤️","👍","👏","🙏","🎉","🔥","💚","📚","🌟"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.className="btn btn-secondary";b.style.cssText="padding:6px 9px;min-width:38px";b.setAttribute("aria-label","Insert "+emoji);b.onclick=()=>{const at=composer.selectionStart??composer.value.length;composer.value=composer.value.slice(0,at)+emoji+composer.value.slice(at);composer.focus();composer.selectionStart=composer.selectionEnd=at+emoji.length;};emojiBar.append(b);});
+    const giftBar=document.createElement("div");giftBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center";
+    [["🎁","Gift"],["🏆","Trophy"],["💐","Flowers"],["🎂","Birthday cake"],["🌹","Rose"],["💝","Heart gift"],["🎊","Celebration"]].forEach(([emoji,label])=>{const b=document.createElement("button");b.type="button";b.className="btn btn-secondary";b.textContent=emoji+" "+label;b.setAttribute("aria-label","Send "+label);b.onclick=()=>{composer.value+=(composer.value?" ":"")+emoji+" "+label+"!";composer.focus();};giftBar.append(b);});
     const attach=document.createElement("input");attach.type="file";attach.accept="image/jpeg,image/png,image/webp,image/gif,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,application/pdf,.docx,.pptx,.xlsx";
     const mediaHint=document.createElement("small");mediaHint.textContent="Attach an image, voice note or learning document (maximum 50 MB).";
     const controls=document.createElement("div");controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
     const record=document.createElement("button");record.type="button";record.className="btn btn-secondary";record.textContent="🎙 Record voice note";
     const send=document.createElement("button");send.type="submit";send.className="btn btn-primary";send.textContent="Send message";
     const status=document.createElement("p");status.setAttribute("role","status");
-    controls.append(record,send);form.append(composer,emojiBar,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
+    controls.append(record,send);form.append(composer,emojiBar,giftBar,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
     let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
     const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
@@ -5655,9 +5657,12 @@ async function renderStudentNotificationsPanel() {
       if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
       if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
       const reactionMap=await loadMessageReactions((result.data||[]).map(x=>x.id));
+      const senderIds=[...new Set((result.data||[]).map(x=>x.sender_id))];const senderNames=new Map();
+      if(senderIds.length){const profiles=await supabaseClient.from("profiles").select("id,full_name").in("id",senderIds);(profiles.data||[]).forEach(p=>senderNames.set(p.id,p.full_name));}
+
       for(const item of result.data||[]){
         const card=document.createElement("article");card.style.cssText="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px;max-width:100%";
-        const meta=document.createElement("small");meta.style.color="#64748b";meta.textContent=(item.sender_id===user.id?"You":item.sender_id.slice(0,8))+" · "+item.sender_role+" · "+new Date(item.created_at).toLocaleString();
+        const meta=document.createElement("small");meta.style.color="#64748b";meta.textContent=(item.sender_id===user.id?"You":(senderNames.get(item.sender_id)||"RSEEN member"))+" · "+item.sender_role+" · "+new Date(item.created_at).toLocaleString();
         const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=item.is_deleted?"[Message removed by an administrator]":(item.message_text||"");
         card.append(meta,body);
         if(item.attachment_path&&!item.is_deleted){
