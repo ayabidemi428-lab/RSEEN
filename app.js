@@ -1364,11 +1364,13 @@
       const adminName=String(data.full_name||"RSEEN ADMINISTRATOR");let adminSize=58;ctx.font="900 "+adminSize+"px Arial, sans-serif";while(ctx.measureText(adminName).width>850&&adminSize>30){adminSize-=2;ctx.font="900 "+adminSize+"px Arial, sans-serif";}
       text(adminName,555,470,adminSize,ink,"900","left","Arial, sans-serif");
       ctx.strokeStyle=gold;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(555,505);ctx.lineTo(1450,505);ctx.stroke();
-      text("OFFICIAL POSITION",555,570,19,"#64796d","800","left","Arial, sans-serif");
-      text(data.position_title||"RSEEN ADMINISTRATOR",555,620,35,deep,"900","left","Arial, sans-serif");
-      text("AUTHORITY",555,690,19,"#64796d","800","left","Arial, sans-serif");
-      text("RSEEN ADMINISTRATION",555,735,29,emerald,"900","left","Arial, sans-serif");
-      rounded(555,770,475,48,14,deep,gold);text("ACTIVE • VERIFIED ADMINISTRATOR",792,802,19,"#ffffff","900","center","Arial, sans-serif");
+      text("OFFICIAL POSITION",555,555,19,"#64796d","800","left","Arial, sans-serif");
+      text(data.position_title||"RSEEN ADMINISTRATOR",555,600,32,deep,"900","left","Arial, sans-serif");
+      text("DEPARTMENT",555,665,19,"#64796d","800","left","Arial, sans-serif");
+      text("RSEEN ADMINISTRATION",555,705,27,emerald,"900","left","Arial, sans-serif");
+      text("ADMINISTRATION ID NUMBER",555,765,17,"#64796d","800","left","Arial, sans-serif");
+      text(String(data.id||"").replace(/-/g,"").slice(0,12).toUpperCase()||"RSEEN-ADMIN",555,800,23,deep,"900","left","Arial, sans-serif");
+      rounded(555,830,475,44,14,deep,gold);text("ACTIVE • VERIFIED ADMINISTRATOR",792,859,18,"#ffffff","900","center","Arial, sans-serif");
       if(qr){rounded(1190,570,250,250,18,"#ffffff",gold);ctx.drawImage(qr,1210,590,210,190);text("SCAN TO VERIFY",1315,805,18,deep,"900","center","Arial, sans-serif");}
       text("RSEEN ADMINISTRATION  •  OFFICIAL IDENTITY",W/2,925,25,deep,"900","center","Arial, sans-serif");
       text("Governance  •  Service  •  Accountability  •  Excellence",W/2,965,20,emerald,"700","center","Arial, sans-serif");
