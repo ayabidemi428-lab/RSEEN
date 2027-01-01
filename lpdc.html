@@ -29,23 +29,17 @@
     <h1 id="authTitle">LPDC Sign In</h1>
     <p id="authIntro" class="muted">This secure workspace is only for leaders with an official RSEEN appointment and a linked leadership identity.</p>
     <form id="loginForm">
-      <div class="field"><label for="loginEmail">Official leader Gmail</label><input id="loginEmail" type="email" autocomplete="username" required></div>
-      <div class="field"><label for="loginPassword">Private password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
-      <button class="primary" type="submit">Sign in to LPDC</button>
+      <div class="field"><label for="loginEmail">Official leader Gmail</label><input id="loginEmail" type="email" autocomplete="email" placeholder="Enter your registered Gmail" required></div>
+      <button class="primary" type="submit">Send login code to Gmail</button>
     </form>
-    <form id="activationForm" class="hidden">
-      <div class="field"><label for="activationEmail">Official registered Gmail</label><input id="activationEmail" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="activationCode">One-time activation code</label><input id="activationCode" type="text" minlength="12" maxlength="12" autocapitalize="characters" autocomplete="one-time-code" required></div>
-      <button class="primary" type="submit">Verify appointment and activate</button>
+    <form id="otpForm" class="hidden">
+      <div class="field"><label for="loginCode">6-digit login code</label><input id="loginCode" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="Enter the code sent to your Gmail" required></div>
+      <button class="primary" type="submit">Verify code and open LPDC</button>
+      <div class="actions"><button class="secondary" type="button" id="resendCode">Send a new code</button><button class="secondary" type="button" id="changeEmail">Change Gmail</button></div>
     </form>
-    <form id="passwordForm" class="hidden">
-      <p class="muted">Your official email has been verified. Create a private password for future LPDC sign-ins.</p>
-      <div class="field"><label for="newPassword">Create password (at least 8 characters)</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div>
-      <div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required></div>
-      <button class="primary" type="submit">Create my LPDC password</button>
-    </form>
+    
     <p id="authStatus" class="status" role="status" aria-live="polite"></p>
-    <div id="authSwitch" class="switch"><button type="button" id="showActivation">Have an activation code? Activate your account</button><br><button type="button" id="forgotPassword">Forgot password?</button></div>
+    <div id="authSwitch" class="switch">A secure one-time code will be sent to your registered Gmail.</div>
     <p class="switch"><a href="/" style="color:#087a49">← Return to RSEEN home</a></p>
   </section>
   <section id="dashboard" class="hidden">
@@ -77,12 +71,14 @@ const $=id=>document.getElementById(id);
 let leader=null,user=null;
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(message,ok=false){$("authStatus").textContent=message;$("authStatus").className="status"+(ok?" ok":"");}
+let pendingOtpEmail="";
 function authMode(mode){
  $("auth").classList.remove("hidden");$("dashboard").classList.add("hidden");
- $("loginForm").classList.toggle("hidden",mode!=="login");$("activationForm").classList.toggle("hidden",mode!=="activate");$("passwordForm").classList.toggle("hidden",mode!=="password");
- $("authSwitch").classList.toggle("hidden",mode==="password");
- $("authTitle").textContent=mode==="activate"?"Activate your LPDC account":mode==="password"?"Create your private password":"LPDC Sign In";
- $("authIntro").textContent=mode==="activate"?"Use the official email address registered by the RSEEN Founder and the one-time code issued with your leadership ID.":mode==="password"?"Complete your secure account setup. Your password will be used for future LPDC sign-ins.":"This secure workspace is only for leaders with an official RSEEN appointment and a linked leadership identity.";
+ $("loginForm").classList.toggle("hidden",mode!=="login");
+ $("otpForm").classList.toggle("hidden",mode!=="otp");
+ $("authSwitch").classList.remove("hidden");
+ $("authTitle").textContent=mode==="otp"?"Enter your login code":"LPDC Sign In";
+ $("authIntro").textContent=mode==="otp"?"Enter the 6-digit code sent to "+pendingOtpEmail+".": "Enter your official registered Gmail. We will send you a one-time login code. No password is needed.";
  status("");
 }
 function record(title,body,meta=""){const el=document.createElement("article");el.className="record";const h=document.createElement("h3");h.textContent=title;el.append(h);if(meta){const m=document.createElement("small");m.textContent=meta;m.style.color="#16804d";el.append(m);}const p=document.createElement("p");p.textContent=body||"No details have been added yet.";el.append(p);return el;}
@@ -178,15 +174,31 @@ async function showPanel(name){
  if(name==="reviews"){h.textContent="Performance Reviews";const r=await db.from("rseen_leadership_evaluations").select("period_start,period_end,rating,strengths,improvement_notes,created_at").eq("leader_profile_id",leader.profileId).order("created_at",{ascending:false}).limit(30);if(r.error){addText("Reviews unavailable",r.error.message);return;}addList(root,r.data,x=>record("Rating: "+x.rating+"/5","Strengths: "+(x.strengths||"Not specified")+"\nAreas to improve: "+(x.improvement_notes||"Not specified"),x.period_start+" to "+x.period_end));return;}
  if(name==="resignation"){h.textContent="Resignation Request";root.append(record("Official process","If you wish to resign from your RSEEN appointment, submit a written request here. It will be reviewed by the Founder/authorised administration; submitting a request does not automatically end your appointment."));const form=document.createElement("form");form.innerHTML='<div class="field"><label for="resignReason">Reason for request</label><textarea id="resignReason" rows="5" minlength="10" maxlength="3000" required></textarea></div><button class="primary">Submit resignation request</button><p class="status" id="formStatus"></p>';root.append(form);form.onsubmit=async e=>{e.preventDefault();const r=await db.from("rseen_leadership_resignation_requests").insert({leader_profile_id:leader.profileId,requested_by:user.id,reason:$("resignReason").value.trim(),status:"pending"});$("formStatus").textContent=r.error?r.error.message:"Your request has been sent for official review.";if(!r.error)form.reset();};const r=await db.from("rseen_leadership_resignation_requests").select("reason,status,admin_feedback,created_at").eq("leader_profile_id",leader.profileId).eq("requested_by",user.id).order("created_at",{ascending:false}).limit(10);if(r.error){addText("Request history unavailable",r.error.message);return;}addList(root,r.data,x=>record("Request · "+x.status,x.reason+(x.admin_feedback?"\nFeedback: "+x.admin_feedback:""),new Date(x.created_at).toLocaleString()));return;}
 }
-$("showActivation").onclick=()=>authMode("activate");
-$("loginForm").onsubmit=async e=>{e.preventDefault();status("Checking your private leadership account…");const r=await db.auth.signInWithPassword({email:$("loginEmail").value.trim().toLowerCase(),password:$("loginPassword").value});if(r.error){status(r.error.message);return;}try{await verifyLeader();await openDashboard();}catch(err){await db.auth.signOut({scope:"local"});status(err.message||"This account is not authorised for LPDC.");}};
-$("activationForm").onsubmit=async e=>{e.preventDefault();status("Verifying your official email and one-time code…");const r=await fetch(URL+"/functions/v1/rseen-leadership-account-activation",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify({email:$("activationEmail").value.trim().toLowerCase(),activation_code:$("activationCode").value.trim().toUpperCase()})});const data=await r.json().catch(()=>({}));if(!r.ok){status(data.error||"Activation could not be completed.");return;}status(data.message||"Invitation sent. Check your email.",true);$("activationForm").reset();};
-$("passwordForm").onsubmit=async e=>{e.preventDefault();const p=$("newPassword").value;if(p.length<8||p!==$("confirmPassword").value){status("Enter matching passwords with at least 8 characters.");return;}status("Saving your private password…");const r=await db.auth.updateUser({password:p});if(r.error){status(r.error.message);return;}try{await verifyLeader();history.replaceState({},document.title,"/lpdc.html");await openDashboard();}catch(err){status(err.message||"Password saved, but leadership access could not be confirmed.");}};
-$("forgotPassword").onclick=async()=>{const email=$("loginEmail").value.trim().toLowerCase();if(!email){status("Enter your official email address first.");return;}const r=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/lpdc.html?reset=1"});status(r.error?r.error.message:"If this official account exists, a secure password-reset link has been sent.",!r.error);};
+async function sendLoginCode(){
+ const email=$("loginEmail").value.trim().toLowerCase();
+ if(!email){status("Enter your registered Gmail address.");return;}
+ pendingOtpEmail=email;status("Sending a secure login code to your Gmail…");
+ const r=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+ if(r.error){status(r.error.message);return;}
+ $("loginEmail").value=email;$("loginCode").value="";authMode("otp");
+ status("A 6-digit login code has been sent to "+email+". Check your inbox and spam folder.",true);
+}
+$("loginForm").onsubmit=async e=>{e.preventDefault();await sendLoginCode();};
+$("resendCode").onclick=sendLoginCode;
+$("changeEmail").onclick=()=>{pendingOtpEmail="";authMode("login");};
+$("otpForm").onsubmit=async e=>{
+ e.preventDefault();const token=$("loginCode").value.trim();
+ if(!/^\d{6}$/.test(token)){status("Enter the 6-digit code from your Gmail.");return;}
+ status("Verifying your login code and leadership appointment…");
+ const r=await db.auth.verifyOtp({email:pendingOtpEmail,token,type:"email"});
+ if(r.error){status(r.error.message);return;}
+ try{await verifyLeader();history.replaceState({},document.title,"/lpdc.html");await openDashboard();}
+ catch(err){await db.auth.signOut({scope:"local"});status(err.message||"This Gmail is not linked to an active RSEEN leadership appointment.");}
+};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-panel]");if(b)showPanel(b.dataset.panel).catch(err=>{$("panelContent").textContent=err.message;});});
-db.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"&&session?.user){authMode("password");}else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&new URLSearchParams(location.search).has("setup")){authMode("password");}});
-(async()=>{const params=new URLSearchParams(location.search);const session=await db.auth.getSession();if(session.data?.session){if(params.has("setup")||params.has("reset")){authMode("password");return;}try{await verifyLeader();await openDashboard();}catch(_){await db.auth.signOut({scope:"local"});authMode("login");}}else if(params.has("setup")||params.has("reset")){authMode("password");status("Open the secure invitation or password-reset link from your email again if this page has no active setup session.");}else authMode("login");})();
+db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session?.user&&!leader){verifyLeader().then(openDashboard).catch(async err=>{await db.auth.signOut({scope:"local"});authMode("login");status(err.message||"This account is not authorised for LPDC.");});}});
+(async()=>{const session=await db.auth.getSession();if(session.data?.session){try{await verifyLeader();await openDashboard();}catch(_){await db.auth.signOut({scope:"local"});authMode("login");}}else authMode("login");})();
 })();
 </script>
 </body>
