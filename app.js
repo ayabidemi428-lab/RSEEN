@@ -3122,13 +3122,13 @@ function addPanelGuidance(panel) {
           supabaseClient.from("profiles").select("full_name,account_status").eq("id",uid).maybeSingle(),
           supabaseClient.from("student_profiles").select("class_level,school_name").eq("user_id",uid).maybeSingle(),
           supabaseClient.from("rseen_leadership_applications").select("id,election_id,position_id,status,admin_note,created_at,full_name,class_level,school_name,qualifications,campaign_slogan,biography,manifesto,photo_url").eq("student_id",uid).order("created_at",{ascending:false}),
-          supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status,description").eq("status","scheduled").order("election_year",{ascending:false})
+          supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status,description").in("status",["scheduled","open"]).order("election_year",{ascending:false})
         ]);
         if(profile.error||student.error||mine.error||elections.error){const p=document.createElement("p");p.textContent="Application information could not be loaded: "+(profile.error||student.error||mine.error||elections.error).message;body.append(p);return;}
         if(!student.data||profile.data?.account_status!=="active"){const p=document.createElement("p");p.textContent="This application is open to all active RSEEN students. Please complete or activate your student account profile before applying.";body.append(p);return;}
         const existingByElection=new Map((mine.data||[]).map(a=>[a.election_id,a]));
         const now=new Date();
-        const opportunities=(elections.data||[]).filter(e=>new Date(e.starts_at)>now&&new Date(e.ends_at)>now);
+        const opportunities=(elections.data||[]).filter(e=>["scheduled","open"].includes(e.status)&&new Date(e.ends_at)>now);
         if(!opportunities.length){const p=document.createElement("p");p.textContent="There are no open leadership application windows at the moment. Check again when the Founder publishes the next election schedule.";body.append(p);}
         for(const election of opportunities){
           const card=document.createElement("section");card.className="leadership-admin-card";
