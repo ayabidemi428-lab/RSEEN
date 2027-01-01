@@ -96,6 +96,7 @@
       label: "Student Portal",
       panels: [
         { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your academic command centre." },
+        { id: "community-chat", label: "RSEEN Community Chat", title: "RSEEN Community Chat", content: "One shared community board for all students, leaders and administrators." },
         { id: "profile", label: "My Profile & Student ID", title: "My Profile & Student ID", content: "Your student identity and ID card." },
         { id: "subject-selection", label: "Subject Selection", title: "Subject Selection", content: "Choose exactly eight approved subjects." },
         { id: "my-subjects", label: "My Subjects", title: "My Subjects", content: "Your eight selected subjects and learning progress." },
@@ -125,6 +126,7 @@
       label: "RSEEN ADMINISTRATION",
       panels: [
         { id: "overview", label: "Dashboard", title: "Dashboard", content: "Your main view of student activity, payments, sessions and platform status." },
+        { id: "community-chat", label: "RSEEN Community Chat", title: "RSEEN Community Chat", content: "One shared community board for all students, leaders and administrators." },
         { id: "profile", label: "Admin Profile", title: "Admin Profile", content: "Manage your administrator details and profile picture." },
         { id: "founder-id", label: "Founder ID Card", title: "Official Founder Identity Card", content: "Generate and verify the RSEEN Founder golden identity card." },
         { id: "admin-ids", label: "Administrator ID Cards", title: "Official Administrator Identity Cards", content: "Issue individual green-and-gold identity cards for active RSEEN administrators." },
@@ -5531,9 +5533,12 @@ async function renderStudentNotificationsPanel() {
     const auth=await supabaseClient.auth.getSession(),user=auth.data?.session?.user;
     if(!user)return renderAuthPanel(isAdmin?"admin":"student");
     panelContent.innerHTML="";
-    const staffRes=await supabaseClient.from("rseen_chat_staff").select("staff_role,display_name").eq("user_id",user.id).maybeSingle();
-    const studentRes=await supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle();
-    let role=isAdmin?"admin":staffRes.data?.staff_role||(studentRes.data?"student":null);
+    const [staffRes,studentRes,leaderRes]=await Promise.all([
+      supabaseClient.from("rseen_chat_staff").select("staff_role,display_name").eq("user_id",user.id).maybeSingle(),
+      supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle(),
+      supabaseClient.from("leadership_identity_cards").select("id,leadership_profiles!inner(full_name,position_title,is_published,appointment_status)").eq("account_user_id",user.id).eq("identity_status","active").eq("account_status","active").eq("leadership_profiles.is_published",true).eq("leadership_profiles.appointment_status","appointed").limit(1).maybeSingle()
+    ]);
+    let role=isAdmin?"admin":staffRes.data?.staff_role||(leaderRes.data?"leader":(studentRes.data?"student":null));
     if(!role){renderMessage("Your account is not authorised to join the RSEEN Learning Community.");return;}
     const heading=document.createElement("h3");heading.textContent="RSEEN Learning Community";panelContent.append(heading);
     const intro=document.createElement("p");intro.textContent="Ask questions, share explanations and learn respectfully. Never post passwords, phone numbers, home addresses or private information.";panelContent.append(intro);
@@ -5620,7 +5625,7 @@ async function renderStudentNotificationsPanel() {
       }
       messages.scrollTop=messages.scrollHeight;loading=false;
     }
-    const rooms=await supabaseClient.from("rseen_chat_rooms").select("id,room_key,room_name,description,room_type").eq("is_active",true).order("room_type").order("room_name");
+    const rooms=await supabaseClient.from("rseen_chat_rooms").select("id,room_key,room_name,description,room_type").eq("is_active",true).eq("room_key","general").limit(1);
     if(rooms.error){renderMessage("Chat rooms could not be loaded: "+rooms.error.message);cleanup();return;}
     (rooms.data||[]).forEach(room=>{const opt=document.createElement("option");opt.value=room.id;opt.textContent=room.room_name;roomSelect.append(opt);});
     if(!rooms.data?.length){renderMessage("No discussion rooms are available yet.");cleanup();return;}
@@ -5717,6 +5722,8 @@ async function renderStudentNotificationsPanel() {
         await renderRseenFAQPanel();
       } else if (panel.id === "complaints") {
         await renderAdminComplaintsPanel();
+      } else if (panel.id === "community-chat") {
+        await renderRseenLearningChat(true);
       } else if (panel.id === "profile") {
         await renderProfilePanel(true);
       } else if (panel.id === "overview") {
@@ -5820,7 +5827,8 @@ async function renderStudentNotificationsPanel() {
             panelContent.append(note);
           }
         }
-      } else if (panel.id === "assessment-rules") renderMonthlyMarkingGuide("student");
+      } else if (panel.id === "community-chat") await renderRseenLearningChat(false);
+      else if (panel.id === "assessment-rules") renderMonthlyMarkingGuide("student");
       else if (panel.id === "academic-calendar") await renderAcademicCalendar("student");
       else if (panel.id === "result-appeals") await renderResultAppeals("student");
       else if (panel.id === "results") await renderStudentResultsPanel();
