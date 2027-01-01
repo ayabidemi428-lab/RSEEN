@@ -3380,6 +3380,7 @@ function addPanelGuidance(panel) {
         const bio=document.createElement("p");bio.textContent="Biography: "+a.biography;
         const manifesto=document.createElement("p");manifesto.textContent="Manifesto: "+a.manifesto;
         card.append(h,role,meta,bio,manifesto);
+        const payout=document.createElement("p");payout.textContent="Private payout details (Founder/admin only): "+[a.bank_name,a.account_name,a.account_number].filter(Boolean).join(" · ");card.append(payout);
         if(a.photo_url){const img=document.createElement("img");img.src=a.photo_url;img.alt=a.full_name;img.style.width="90px";img.style.borderRadius="12px";card.append(img);}
         const [election,position,profile]=await Promise.all([
           supabaseClient.from("rseen_elections").select("id,title,status").eq("id",a.election_id).maybeSingle(),
