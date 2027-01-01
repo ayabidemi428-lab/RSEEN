@@ -343,9 +343,18 @@
             .eq("user_id", session.user.id)
             .maybeSingle();
           if (profile.error) throw profile.error;
+          const leaderAccount=await supabaseClient.from("leadership_identity_cards")
+            .select("id,leadership_profile_id,account_status")
+            .eq("account_user_id",session.user.id)
+            .eq("identity_status","active")
+            .in("account_status",["active","invited"])
+            .limit(1).maybeSingle();
+          if(leaderAccount.error)throw leaderAccount.error;
+          if(leaderAccount.data?.account_status==="invited"){
+            const activation=await supabaseClient.rpc("activate_rseen_leadership_account_on_login");
+            if(activation.error)throw activation.error;
+          }
           if (!profile.data) {
-            const leaderAccount=await supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id").eq("account_user_id",session.user.id).eq("identity_status","active").in("account_status",["active","invited"]).limit(1).maybeSingle();
-            if(leaderAccount.error)throw leaderAccount.error;
             if(!leaderAccount.data)throw new Error("This account does not have an active RSEEN student or leadership profile.");
             initialPanel=currentPortal.panels.find(item=>item.id==="leadership-workspace")||currentPortal.panels[0];
           }
@@ -381,11 +390,11 @@
     wrap.className = "auth-form";
 
     const heading = document.createElement("h3");
-    heading.textContent = isAdmin ? "Administrator Sign In" : "Student Account Access";
+    heading.textContent = isAdmin ? "Administrator Sign In" : "Student & Leadership Account Access";
     const intro = document.createElement("p");
     intro.textContent = isAdmin
       ? "Sign in with the approved administrator email address and password. Access is checked securely against the RSEEN administrator records."
-      : "Sign in with the email address and personal login code you created during registration. New students can register here.";
+      : "Students and recognised RSEEN leaders sign in with their registered email address and personal login code. Leadership accounts use the linked academic profile for subject selection, assessments, results and certificates.";
 
     const form = document.createElement("form");
     form.className = "auth-form";
