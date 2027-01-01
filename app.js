@@ -390,11 +390,11 @@
     wrap.className = "auth-form";
 
     const heading = document.createElement("h3");
-    heading.textContent = isAdmin ? "Administrator Sign In" : "Student & Leadership Account Access";
+    heading.textContent = isAdmin ? "Administrator Sign In" : "Student Sign In";
     const intro = document.createElement("p");
     intro.textContent = isAdmin
       ? "Sign in with the approved administrator email address and password. Access is checked securely against the RSEEN administrator records."
-      : "Students and recognised RSEEN leaders sign in with their registered email address and personal login code. Leadership accounts use the linked academic profile for subject selection, assessments, results and certificates.";
+       : "Students sign in with their registered email address and personal login code. Official RSEEN leaders should use the separate LPDC portal.";
 
     const form = document.createElement("form");
     form.className = "auth-form";
