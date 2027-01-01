@@ -1,5 +1,5 @@
 const CACHE_NAME = "rseen-shell-v127";
-const APP_SHELL = ["/", "/index.html", "/verify.html", "/styles.css?v=rseen-student-id-white-v127", "/app.js?v=rseen-student-id-white-v127", "/manifest.json", "/assets/file_000000009e009210a5c4a2741a91a7b1.png?v=rseen-cbt-global-white-green-20261231", "/assets/classroom-illustration.svg" , "/assets/file_000000005c4891f4be5e1d3ed83db0ab.png?v=rseen-welcome-hero-2027-v4", "/assets/rseen-graduation-hero.svg?v=rseen-welcome-fallback-2027-v4"];
+const APP_SHELL = ["/", "/index.html", "/verify.html", "/styles.css?v=rseen-student-id-white-v127", "/app.js?v=rseen-student-id-white-v127", "/manifest.json", "/assets/file_000000004b0091f4beb0df8a21e93c12.png?v=rseen-official-logo-20270101", "/assets/classroom-illustration.svg" , "/assets/file_000000005c4891f4be5e1d3ed83db0ab.png?v=rseen-welcome-hero-2027-v4", "/assets/rseen-graduation-hero.svg?v=rseen-welcome-fallback-2027-v4"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
