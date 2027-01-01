@@ -175,7 +175,7 @@ async function showCommunityChat(root){
   if(saved.error){statusLine.textContent="Message not sent: "+saved.error.message;}else{input.value="";await render();}
   send.disabled=false;input.focus();
  };
- const q=await db.from("rseen_chat_rooms").select("id,room_name").eq("room_key","general").eq("is_active",true).maybeSingle();
+ const q=await db.from("rseen_chat_rooms").select("id,room_name").eq("room_key","leaders-community").eq("is_active",true).maybeSingle();
  if(q.error||!q.data){statusLine.textContent="Community chat is unavailable: "+(q.error?.message||"General room not found.");return;}
  room=q.data;
  channel=db.channel("lpdc-text-chat-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+room.id},render).subscribe();
