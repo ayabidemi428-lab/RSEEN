@@ -1911,15 +1911,13 @@
       if (uid) {
         // An active official leadership identity is the reliable account-level
         // marker. Do not hide the menu because an optional profile lookup fails.
-        const [identity, appointed] = await Promise.all([
-          supabaseClient.from("leadership_identity_cards").select("id").eq("account_user_id", uid).eq("identity_status", "active").in("account_status", ["active","invited"]).limit(1),
-          supabaseClient.from("leadership_profiles").select("id").eq("student_user_id", uid).eq("appointment_status", "appointed").eq("is_published", true).limit(1)
-        ]);
-        const hasLeadershipAccess = !!(identity.data?.length || appointed.data?.length);
+        const identity = await supabaseClient.from("leadership_identity_cards").select("id").eq("account_user_id", uid).eq("identity_status", "active").in("account_status", ["active","invited"]).limit(1);
+        const linked = await supabaseClient.from("leadership_profiles").select("id").eq("student_user_id", uid).limit(1);
+        const hasLeadershipAccess = !!(identity.data?.length || linked.data?.length);
         if (hasLeadershipAccess) {
           visiblePanels = [...visiblePanels, ...currentPortal.panels.filter(panel => panel.id.startsWith("leader-"))];
-        } else if (identity.error || appointed.error) {
-          console.warn("RSEEN leadership menu access check failed:", identity.error || appointed.error);
+        } else if (identity.error || linked.error) {
+          console.warn("RSEEN leadership menu access check failed:", identity.error || linked.error);
         }
       }
     }
@@ -3873,8 +3871,9 @@ function addPanelGuidance(panel) {
     const identity=await supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id,verification_token,issued_at,account_status,identity_status").eq("account_user_id",user.id).eq("identity_status","active").in("account_status",["active","invited"]);
     if(identity.error){renderMessage("Leadership access could not be checked: "+identity.error.message);return;}
     const ids=(identity.data||[]).map(x=>x.leadership_profile_id).filter(Boolean);
-    let query=supabaseClient.from("leadership_profiles").select("id,full_name,position_title,profile_category,appointment_status,tenure_start,tenure_end,is_published,biography,vision,responsibilities,student_message,achievements,photo_url").eq("appointment_status","appointed").eq("is_published",true);
-    const linked=await supabaseClient.from("leadership_profiles").select("id,full_name,position_title,profile_category,appointment_status,tenure_start,tenure_end,is_published,biography,vision,responsibilities,student_message,achievements,photo_url").eq("student_user_id",user.id).eq("appointment_status","appointed").eq("is_published",true);
+    const profileFields="id,full_name,position_title,profile_category,appointment_status,tenure_start,tenure_end,is_published,biography,vision,responsibilities,student_message,achievements,photo_url";
+    let query=supabaseClient.from("leadership_profiles").select(profileFields);
+    const linked=await supabaseClient.from("leadership_profiles").select(profileFields).eq("student_user_id",user.id);
     if(linked.error){renderMessage("Your leadership appointment could not be loaded: "+linked.error.message);return;}
     const profiles=[...(linked.data||[])];
     if(ids.length){const byCard=await query.in("id",ids);if(byCard.error){renderMessage("Your leadership appointment could not be loaded: "+byCard.error.message);return;}profiles.push(...(byCard.data||[]));}
