@@ -14,11 +14,11 @@
 .shell{max-width:1160px;margin:auto;padding:22px 16px 46px}.brand{display:flex;align-items:center;gap:12px;margin:4px 0 24px}.brand img{width:54px;height:54px;object-fit:contain}.brand strong{display:block;color:var(--green);font-size:1.1rem;letter-spacing:.1em}.brand span{display:block;color:var(--muted);font-size:.77rem}
 .auth-card,.panel,.welcome{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 35px #0b58300d}.auth-card{max-width:480px;margin:5vh auto;padding:28px}.eyebrow{color:#16804d;font-size:.72rem;font-weight:800;letter-spacing:.14em}.auth-card h1{color:var(--deep);font-size:1.7rem;margin:8px 0}.muted{color:var(--muted);line-height:1.55}.field{display:grid;gap:7px;margin:16px 0}.field label{font-weight:700;font-size:.88rem}.field input,.field textarea{width:100%;padding:13px;border:1px solid #cbdacf;border-radius:10px;background:#fff;color:#173b2c;outline:none}.field input:focus,.field textarea:focus{border-color:#138653;box-shadow:0 0 0 3px #1386531a}.primary,.secondary,.navbtn{border:0;border-radius:10px;padding:12px 16px;font-weight:800}.primary{background:var(--green);color:white;width:100%}.secondary{background:#eaf4ed;color:var(--green)}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.actions .primary{flex:1}.status{min-height:24px;margin:14px 0 0;font-size:.88rem;color:#a33}.status.ok{color:#087a49}.switch{text-align:center;margin-top:18px;font-size:.9rem}.switch button{border:0;background:none;color:#087a49;font-weight:800;text-decoration:underline}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--green);color:#fff;padding:18px 20px;border-radius:18px}.topbar h1{margin:0;font-size:1.35rem}.topbar p{margin:5px 0 0;color:#d9f0e2;font-size:.86rem}.topbar button{background:#fff;color:var(--green);border:0;border-radius:9px;padding:10px 13px;font-weight:800}
-.workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px;margin-top:16px}.sidebar{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;height:max-content;position:sticky;top:12px}.navbtn{display:block;width:100%;text-align:left;background:transparent;color:#365c49;padding:12px;margin:2px 0}.navbtn.active,.navbtn:hover{background:#eaf5ed;color:var(--green)}
+.workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px;margin-top:16px}.sidebar{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;height:max-content;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}.menu-group{border-top:1px solid var(--line);padding:8px 0}.menu-group summary{cursor:pointer;list-style:none;padding:10px 8px;color:var(--green);font-weight:850;font-size:.84rem}.menu-group summary::-webkit-details-marker{display:none}.menu-group summary:after{content:"＋";float:right}.menu-group[open] summary:after{content:"−"}.menu-group .navbtn{font-size:.82rem;padding:9px 10px;margin:1px 0}.navbtn{display:block;width:100%;text-align:left;background:transparent;color:#365c49;padding:12px;margin:2px 0}.navbtn.active,.navbtn:hover{background:#eaf5ed;color:var(--green)}
 .navbtn-chat{margin-top:22px!important;padding:17px 13px!important;min-height:58px;border-radius:13px!important;background:var(--green)!important;color:#fff!important;text-align:center!important;font-size:.93rem!important;box-shadow:0 5px 14px #126b3c24;letter-spacing:.01em}
 .navbtn-chat:hover,.navbtn-chat.active{background:#075b34!important;color:#fff!important;transform:translateY(-1px)}
 @media(max-width:760px){.navbtn-chat{margin-top:12px!important;min-height:56px}}.content{min-width:0}.panel{padding:22px;min-height:340px}.panel h2{margin:0 0 8px;color:var(--deep)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}.stat{border:1px solid var(--line);border-radius:13px;padding:16px;background:#fbfdfb}.stat strong{display:block;color:var(--green);font-size:1.05rem}.stat small{color:var(--muted)}.record{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;background:#fcfefc}.record h3{margin:0 0 7px;font-size:1rem}.record p{white-space:pre-wrap;color:#4f6a5b;line-height:1.55;margin:6px 0}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hidden{display:none!important}
-@media(max-width:760px){.workspace{grid-template-columns:1fr}.sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.navbtn{text-align:center;font-size:.8rem;padding:10px 5px}.topbar{align-items:flex-start}.panel{padding:17px}.formrow{grid-template-columns:1fr}.auth-card{margin:2vh auto;padding:22px}}
+@media(max-width:760px){.workspace{grid-template-columns:1fr}.sidebar{position:static;display:block;max-height:none}.menu-group .navbtn{text-align:left;font-size:.82rem;padding:10px}.navbtn{text-align:left;font-size:.82rem;padding:10px 8px}.topbar{align-items:flex-start}.panel{padding:17px}.formrow{grid-template-columns:1fr}.auth-card{margin:2vh auto;padding:22px}}
 </style>
 </head>
 <body>
@@ -30,13 +30,13 @@
     <p id="authIntro" class="muted">This secure workspace is only for leaders with an official RSEEN appointment and a linked leadership identity.</p>
     <form id="loginForm">
       <div class="field"><label for="loginEmail">Official leader Gmail</label><input id="loginEmail" type="email" autocomplete="username" placeholder="Enter your registered Gmail" required></div>
-      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="10" placeholder="Enter your LPDC password" required></div>
+      <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="6" maxlength="8" placeholder="Enter your 6–8 character password" required></div>
       <button class="primary" type="submit">Sign in to LPDC</button>
     </form>
     <form id="activationForm" class="hidden">
       <div class="field"><label for="activationEmail">Official leader Gmail</label><input id="activationEmail" type="email" autocomplete="email" placeholder="Enter the email on your RSEEN leadership ID" required></div>
       <div class="field"><label for="activationCode">Founder-issued activation code</label><input id="activationCode" type="text" autocapitalize="characters" maxlength="12" minlength="12" placeholder="Enter your 12-character code" required></div>
-      <div class="field"><label for="newLeaderPassword">Create your private password</label><input id="newLeaderPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters" required></div>
+      <div class="field"><label for="newLeaderPassword">Create your private password</label><input id="newLeaderPassword" type="password" autocomplete="new-password" minlength="6" maxlength="8" placeholder="6–8 characters maximum" required></div>
       <button class="primary" type="submit">Activate account and set password</button>
     </form>
     
@@ -47,17 +47,33 @@
   <section id="dashboard" class="hidden">
     <div class="topbar"><div><h1 id="leaderHeading">RSEEN Leadership Workspace</h1><p id="leaderSub">Your official private leadership account</p></div><button id="logoutBtn" type="button">Log out</button></div>
     <div class="workspace">
-      <nav class="sidebar" id="nav">
-        <button class="navbtn active" data-panel="overview">Overview</button>
-        <button class="navbtn" data-panel="profile">My Leadership Profile</button>
-        <button class="navbtn" data-panel="duties">Duties & Responsibilities</button>
-        <button class="navbtn" data-panel="meetings">Meetings & Attendance</button>
-        <button class="navbtn" data-panel="reports">Monthly Reports</button>
-        <button class="navbtn" data-panel="announcements">Announcement Requests</button>
-        <button class="navbtn" data-panel="messages">Official Messages</button>
-        <button class="navbtn" data-panel="reviews">Performance Reviews</button>
-        <button class="navbtn" data-panel="resignation">Resignation Request</button>
-        <button class="navbtn navbtn-chat" data-panel="chat">💬 RSEEN COMMUNITY CHAT</button>
+      <nav class="sidebar" id="nav" aria-label="Leadership community menu">
+        <button class="navbtn active" data-panel="overview">🏠 Dashboard Overview</button>
+        <details class="menu-group" open><summary>💬 Community & Communication</summary>
+          <button class="navbtn navbtn-chat" data-panel="chat">RSEEN Community Chat</button>
+          <button class="navbtn" data-panel="private-messages">Private Messages</button><button class="navbtn" data-panel="directory">Leadership Members Directory</button><button class="navbtn" data-panel="online-members">Online Members</button><button class="navbtn" data-panel="discussions">Group Discussions</button><button class="navbtn" data-panel="voice-calls">Voice Calls</button><button class="navbtn" data-panel="video-meetings">Video Meetings</button><button class="navbtn" data-panel="meeting-rooms">Meeting Rooms</button><button class="navbtn" data-panel="team-announcements">Team Announcements</button><button class="navbtn" data-panel="notifications">Notifications</button>
+        </details>
+        <details class="menu-group"><summary>👥 Leadership Management</summary>
+          <button class="navbtn" data-panel="profile">My Leadership Profile</button><button class="navbtn" data-panel="leadership-id">My Leadership ID Card</button><button class="navbtn" data-panel="roles">Leadership Positions & Roles</button><button class="navbtn" data-panel="structure">Leadership Structure / Organogram</button><button class="navbtn" data-panel="directory">Team Directory</button><button class="navbtn" data-panel="attendance">Leadership Attendance</button><button class="navbtn" data-panel="duties">Duties & Responsibilities</button><button class="navbtn" data-panel="performance">Leadership Performance</button>
+        </details>
+        <details class="menu-group"><summary>📅 Meetings & Collaboration</summary>
+          <button class="navbtn" data-panel="meetings">Meeting Calendar</button><button class="navbtn" data-panel="schedule-meeting">Schedule a Meeting</button><button class="navbtn" data-panel="agendas">Meeting Agendas</button><button class="navbtn" data-panel="minutes">Meeting Minutes</button><button class="navbtn" data-panel="meeting-attendance">Meeting Attendance</button><button class="navbtn" data-panel="decisions">Meeting Decisions</button><button class="navbtn" data-panel="action-points">Action Points</button><button class="navbtn" data-panel="workspace">Collaborative Workspace</button><button class="navbtn" data-panel="documents">Shared Documents</button><button class="navbtn" data-panel="file-sharing">File Sharing</button>
+        </details>
+        <details class="menu-group"><summary>📋 Tasks & Projects</summary>
+          <button class="navbtn" data-panel="my-tasks">My Tasks</button><button class="navbtn" data-panel="team-tasks">Team Tasks</button><button class="navbtn" data-panel="projects">Project Management</button><button class="navbtn" data-panel="project-progress">Project Progress</button><button class="navbtn" data-panel="task-assignments">Task Assignments</button><button class="navbtn" data-panel="completed-activities">Completed Activities</button><button class="navbtn" data-panel="pending-activities">Pending Activities</button><button class="navbtn" data-panel="reports">Monthly Reports</button><button class="navbtn" data-panel="annual-reports">Annual Reports</button>
+        </details>
+        <details class="menu-group"><summary>🗳️ Participation & Decisions</summary>
+          <button class="navbtn" data-panel="polls">Polls & Voting</button><button class="navbtn" data-panel="surveys">Leadership Surveys</button><button class="navbtn" data-panel="suggestions">Suggestions & Ideas</button><button class="navbtn" data-panel="complaints">Complaints & Appeals</button><button class="navbtn" data-panel="proposals">Proposal Submission</button><button class="navbtn" data-panel="decision-records">Decision Records</button><button class="navbtn" data-panel="resolutions">Executive Resolutions</button><button class="navbtn" data-panel="feedback">Feedback Centre</button>
+        </details>
+        <details class="menu-group"><summary>🎉 Events & Celebrations</summary>
+          <button class="navbtn" data-panel="events">Leadership Events</button><button class="navbtn" data-panel="programmes">Upcoming Programmes</button><button class="navbtn" data-panel="event-registration">Event Registration</button><button class="navbtn" data-panel="birthdays">Birthday Celebrations</button><button class="navbtn" data-panel="recognition">Special Recognition</button><button class="navbtn" data-panel="awards">Awards & Achievements</button><button class="navbtn" data-panel="gallery">Leadership Gallery</button><button class="navbtn" data-panel="highlights">Activity Highlights</button>
+        </details>
+        <details class="menu-group"><summary>📚 Learning & Development</summary>
+          <button class="navbtn" data-panel="training">Leadership Training</button><button class="navbtn" data-panel="training-materials">Training Materials</button><button class="navbtn" data-panel="courses">Courses & Resources</button><button class="navbtn" data-panel="development">Professional Development</button><button class="navbtn" data-panel="guidelines">Leadership Guidelines</button><button class="navbtn" data-panel="conduct">Code of Conduct</button><button class="navbtn" data-panel="policies">Policies & Regulations</button><button class="navbtn" data-panel="knowledge">Knowledge Centre</button>
+        </details>
+        <details class="menu-group"><summary>🛡️ Support & Security</summary>
+          <button class="navbtn" data-panel="support">Help & Support</button><button class="navbtn" data-panel="founder-contact">Contact the Founder</button><button class="navbtn" data-panel="report-problem">Report a Problem</button><button class="navbtn" data-panel="security">Account Security</button><button class="navbtn" data-panel="password">Create Your Private Password</button><button class="navbtn" data-panel="privacy">Privacy Settings</button><button class="navbtn" data-panel="login-history">Login History</button><button class="navbtn" data-panel="reviews">Performance Reviews</button><button class="navbtn" data-panel="announcements">Announcement Requests</button><button class="navbtn" data-panel="messages">Official Messages</button><button class="navbtn" data-panel="resignation">Resignation Request</button><button class="navbtn" data-panel="logout">Log Out</button>
+        </details>
       </nav>
       <main class="content"><section id="panelContent" class="panel" aria-live="polite"><p class="muted">Loading your private workspace…</p></section></main>
     </div>
@@ -173,6 +189,71 @@ async function showPanel(name){
  if(name==="announcements"){h.textContent="Announcement Requests";const form=document.createElement("form");form.innerHTML='<div class="field"><label for="announcementTitle">Announcement title</label><input id="announcementTitle" maxlength="160" required></div><div class="field"><label for="announcementBody">Message for review</label><textarea id="announcementBody" rows="4" maxlength="4000" required></textarea></div><button class="primary">Submit for Founder approval</button><p class="status" id="formStatus"></p>';root.append(form);form.onsubmit=async e=>{e.preventDefault();const r=await db.from("rseen_leadership_announcements").insert({leader_profile_id:leader.profileId,submitted_by:user.id,title:$("announcementTitle").value.trim(),message:$("announcementBody").value.trim(),status:"pending"});$("formStatus").textContent=r.error?r.error.message:"Announcement submitted. It will not be published until approved.";if(!r.error)form.reset();};const r=await db.from("rseen_leadership_announcements").select("title,message,status,admin_feedback,created_at").eq("leader_profile_id",leader.profileId).order("created_at",{ascending:false}).limit(30);if(r.error){addText("Requests unavailable",r.error.message);return;}addList(root,r.data,x=>record(x.title,x.message+"\nStatus: "+x.status+(x.admin_feedback?"\nFeedback: "+x.admin_feedback:""),new Date(x.created_at).toLocaleString()));return;}
  if(name==="messages"){h.textContent="Official Messages";const r=await db.from("rseen_leadership_messages").select("subject,message,created_at,read_at").eq("recipient_user_id",user.id).order("created_at",{ascending:false}).limit(50);if(r.error){addText("Messages unavailable",r.error.message);return;}addList(root,r.data,x=>record(x.subject,x.message,x.read_at?"Read · ":"Unread · "+new Date(x.created_at).toLocaleString()));return;}
  if(name==="reviews"){h.textContent="Performance Reviews";const r=await db.from("rseen_leadership_evaluations").select("period_start,period_end,rating,strengths,improvement_notes,created_at").eq("leader_profile_id",leader.profileId).order("created_at",{ascending:false}).limit(30);if(r.error){addText("Reviews unavailable",r.error.message);return;}addList(root,r.data,x=>record("Rating: "+x.rating+"/5","Strengths: "+(x.strengths||"Not specified")+"\nAreas to improve: "+(x.improvement_notes||"Not specified"),x.period_start+" to "+x.period_end));return;}
+ const extraPanels={
+ "private-messages":["Private Messages","Private one-to-one leadership conversations. Messaging controls and delivery will be connected to the secure leadership messaging service."],
+ "directory":["Leadership Members Directory","View recognised RSEEN leaders, their official positions and approved profile information."],
+ "online-members":["Online Members","See which recognised leaders are currently active in the leadership community."],
+ "discussions":["Group Discussions","Create and participate in leadership topic discussions."],
+ "voice-calls":["Voice Calls","Start a private voice call with another leader from the member directory or chat."],
+ "video-meetings":["Video Meetings","Join scheduled video meetings. Camera and microphone permissions are required."],
+ "meeting-rooms":["Meeting Rooms","Find meeting rooms and scheduled leadership sessions."],
+ "team-announcements":["Team Announcements","Read official announcements approved for the leadership community."],
+ "notifications":["Notifications","Review important leadership updates and reminders."],
+ "leadership-id":["My Leadership ID Card","Review your official RSEEN leadership identity card and its verification details."],
+ "roles":["Leadership Positions & Roles","Review your appointed role and the responsibilities attached to it."],
+ "structure":["Leadership Structure / Organogram","Understand the recognised leadership structure and reporting relationships."],
+ "attendance":["Leadership Attendance","Review your recorded attendance at official leadership activities."],
+ "schedule-meeting":["Schedule a Meeting","Submit a proposed meeting date, time, agenda and participants for approval."],
+ "agendas":["Meeting Agendas","Review agendas shared for leadership meetings."],
+ "minutes":["Meeting Minutes","Review approved minutes and records of previous meetings."],
+ "meeting-attendance":["Meeting Attendance","Review attendance records for official meetings."],
+ "decisions":["Meeting Decisions","Review decisions recorded from leadership meetings."],
+ "action-points":["Action Points","Track follow-up actions arising from approved meeting decisions."],
+ "workspace":["Collaborative Workspace","A shared space for authorised leadership projects and team coordination."],
+ "documents":["Shared Documents","Access documents made available to your leadership role."],
+ "file-sharing":["File Sharing","Share approved leadership documents and resources."],
+ "my-tasks":["My Tasks","Review tasks assigned to you and their due dates."],
+ "team-tasks":["Team Tasks","Review shared team responsibilities and progress."],
+ "projects":["Project Management","Coordinate approved RSEEN leadership projects."],
+ "project-progress":["Project Progress","Review milestones, progress updates and outstanding work."],
+ "task-assignments":["Task Assignments","Review tasks assigned by authorised leadership officers."],
+ "completed-activities":["Completed Activities","Review completed duties and submitted activity records."],
+ "pending-activities":["Pending Activities","Review activities awaiting action or completion."],
+ "annual-reports":["Annual Reports","Review annual leadership activity reporting."],
+ "polls":["Polls & Voting","Participate in polls and votes authorised for the leadership community."],
+ "surveys":["Leadership Surveys","Complete leadership surveys and internal feedback requests."],
+ "suggestions":["Suggestions & Ideas","Submit constructive ideas for improving RSEEN."],
+ "complaints":["Complaints & Appeals","Submit a confidential concern or appeal for authorised review."],
+ "proposals":["Proposal Submission","Submit proposals for consideration by the appropriate leadership authority."],
+ "decision-records":["Decision Records","Review official decisions published to leaders."],
+ "resolutions":["Executive Resolutions","Review resolutions approved for circulation."],
+ "feedback":["Feedback Centre","Share feedback about leadership operations and activities."],
+ "events":["Leadership Events","View official leadership events and activities."],
+ "programmes":["Upcoming Programmes","See upcoming RSEEN leadership programmes."],
+ "event-registration":["Event Registration","Register interest in approved leadership events."],
+ "birthdays":["Birthday Celebrations","Celebrate birthdays of recognised RSEEN leaders."],
+ "recognition":["Special Recognition","View leadership appreciation and recognition notices."],
+ "awards":["Awards & Achievements","Review awards and achievements published for leaders."],
+ "gallery":["Leadership Gallery","View approved leadership photographs and event memories."],
+ "highlights":["Activity Highlights","See highlights from RSEEN leadership activities."],
+ "training":["Leadership Training","Access leadership development and training opportunities."],
+ "training-materials":["Training Materials","Read training documents and learning materials."],
+ "courses":["Courses & Resources","Explore resources relevant to your leadership appointment."],
+ "development":["Professional Development","Review development opportunities and learning progress."],
+ "guidelines":["Leadership Guidelines","Read official guidance for RSEEN leaders."],
+ "conduct":["Code of Conduct","Review expected standards of conduct and professional behaviour."],
+ "policies":["Policies & Regulations","Read policies and regulations published by RSEEN."],
+ "knowledge":["Knowledge Centre","Find leadership reference materials and frequently used resources."],
+ "support":["Help & Support","Get help with access, leadership duties and dashboard use."],
+ "founder-contact":["Contact the Founder","Send a message through the official leadership communication channels."],
+ "report-problem":["Report a Problem","Report a technical or account issue for review."],
+ "security":["Account Security","Review account protection guidance and sign-in security."],
+ "password":["Create Your Private Password","Your LPDC private password must contain 6–8 characters. Never share it with another person. Password changes are handled through the secure account process."],
+ "privacy":["Privacy Settings","Review privacy guidance for your leadership account."],
+ "login-history":["Login History","Review available account sign-in activity."]
+ };
+ if(name==="logout"){await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");return;}
+ if(extraPanels[name]){h.textContent=extraPanels[name][0];root.append(record(extraPanels[name][0],extraPanels[name][1]));if(name==="directory"){const q=await db.from("leadership_identity_cards").select("leadership_profiles!inner(full_name,position_title,profile_category,photo_url,is_published,appointment_status)").eq("identity_status","active").eq("leadership_profiles.is_published",true).eq("leadership_profiles.appointment_status","appointed").limit(100);if(q.error){addText("Directory unavailable",q.error.message);return;}addList(root,q.data,(x)=>record(x.leadership_profiles?.full_name,x.leadership_profiles?.position_title,x.leadership_profiles?.profile_category));}if(name==="leadership-id"){const q=await db.from("leadership_identity_cards").select("identity_number,official_email,identity_status,account_status,issued_at").eq("id",leader.cardId).maybeSingle();if(q.error){addText("ID details unavailable",q.error.message);return;}if(q.data)addList(root,[q.data],x=>record(x.identity_number||"Leadership ID", "Status: "+x.identity_status+"\\nAccount: "+x.account_status+"\\nOfficial email: "+(x.official_email||"Not listed"),x.issued_at?new Date(x.issued_at).toLocaleDateString():""));}if(name==="meetings"||name==="schedule-meeting"){const q=await db.from("rseen_leadership_meetings").select("id,title,description,starts_at,location,status").order("starts_at",{ascending:false}).limit(30);if(!q.error)addList(root,q.data,x=>record(x.title,(x.description||"")+"\\n"+(x.location||"Online / to be confirmed")+"\\n"+(x.status||""),x.starts_at?new Date(x.starts_at).toLocaleString():"Date pending"));}return;}
  if(name==="resignation"){h.textContent="Resignation Request";root.append(record("Official process","If you wish to resign from your RSEEN appointment, submit a written request here. It will be reviewed by the Founder/authorised administration; submitting a request does not automatically end your appointment."));const form=document.createElement("form");form.innerHTML='<div class="field"><label for="resignReason">Reason for request</label><textarea id="resignReason" rows="5" minlength="10" maxlength="3000" required></textarea></div><button class="primary">Submit resignation request</button><p class="status" id="formStatus"></p>';root.append(form);form.onsubmit=async e=>{e.preventDefault();const r=await db.from("rseen_leadership_resignation_requests").insert({leader_profile_id:leader.profileId,requested_by:user.id,reason:$("resignReason").value.trim(),status:"pending"});$("formStatus").textContent=r.error?r.error.message:"Your request has been sent for official review.";if(!r.error)form.reset();};const r=await db.from("rseen_leadership_resignation_requests").select("reason,status,admin_feedback,created_at").eq("leader_profile_id",leader.profileId).eq("requested_by",user.id).order("created_at",{ascending:false}).limit(10);if(r.error){addText("Request history unavailable",r.error.message);return;}addList(root,r.data,x=>record("Request · "+x.status,x.reason+(x.admin_feedback?"\nFeedback: "+x.admin_feedback:""),new Date(x.created_at).toLocaleString()));return;}
 }
 $("loginForm").onsubmit=async e=>{
@@ -189,7 +270,7 @@ $("activationForm").onsubmit=async e=>{
  const email=$("activationEmail").value.trim().toLowerCase();
  const code=$("activationCode").value.trim().toUpperCase();
  const password=$("newLeaderPassword").value;
- if(password.length<10){status("Choose a password with at least 10 characters.");return;}
+ if(password.length<6||password.length>8){status("Your private password must be 6–8 characters long.");return;}
  status("Checking your Founder-issued code and activating your leadership account…");
  const r=await fetch(URL+"/functions/v1/rseen-activate-leader",{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify({email,code,password})});
  const data=await r.json().catch(()=>({}));
