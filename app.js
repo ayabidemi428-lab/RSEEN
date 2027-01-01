@@ -5623,6 +5623,23 @@ async function renderStudentNotificationsPanel() {
             selected_subject_count:Number(raw.selected_subject_count||0)
           };
           renderDashboardOverview("student", data);
+          const leadership=await supabaseClient.from("leadership_profiles")
+            .select("position_title")
+            .eq("student_user_id",session.user.id)
+            .eq("is_published",true)
+            .order("appointed_on",{ascending:false})
+            .limit(1)
+            .maybeSingle();
+          if(!leadership.error&&leadership.data){
+            const note=document.createElement("section");
+            note.className="admin-record-card";
+            const heading=document.createElement("h3");
+            heading.textContent="RSEEN Leadership · "+(leadership.data.position_title||"Recognised Leader");
+            const copy=document.createElement("p");
+            copy.textContent="Your leadership account is linked to your academic profile. You can select your monthly subjects, complete published tests and examinations, and receive approved results and certificates under the same academic requirements as other RSEEN students.";
+            note.append(heading,copy);
+            panelContent.append(note);
+          }
         }
       } else if (panel.id === "assessment-rules") renderMonthlyMarkingGuide("student");
       else if (panel.id === "academic-calendar") await renderAcademicCalendar("student");
