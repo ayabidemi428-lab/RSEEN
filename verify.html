@@ -167,16 +167,24 @@ async function verify(code,kindOverride){
    };
  }else if(kind==="admin"){
    const issued=data.issued_at?new Date(data.issued_at).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"—";
-   const ref=String(params.get("token")||code).replace(/-/g,"").slice(-8).toUpperCase();
-   box.innerHTML='<div class="status">✓ VERIFIED RSEEN ADMINISTRATOR IDENTITY</div>'+
+   const adminId=String(data.id||"").replace(/-/g,"").slice(0,12).toUpperCase()||"RSEEN-ADMIN";
+   box.innerHTML='<div class="status">✓ VERIFIED RSEEN ADMINISTRATION IDENTITY</div>'+
      (data.avatar_url?'<img src="'+esc(data.avatar_url)+'" alt="Verified RSEEN administrator profile photo" style="display:block;width:150px;height:150px;object-fit:cover;border-radius:22px;border:3px solid #c69b3c;margin:16px auto;box-shadow:0 8px 24px rgba(7,70,43,.18)">':'<div class="sub" style="margin:16px 0">No administrator profile photo is currently saved.</div>')+
-     '<article class="founder-credential"><div class="credential-top"><div class="credential-brand">RSEEN · OFFICIAL ADMINISTRATOR CREDENTIAL<br>RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</div><div class="seal">✦</div></div>'+
-     '<div class="credential-kicker">RSEEN ADMINISTRATIVE OFFICE</div><h2 class="founder-name">'+esc(data.full_name)+'</h2><div class="founder-title">'+esc(data.position_title||"RSEEN ADMINISTRATOR")+'</div>'+
-     '<div class="credential-divider"></div><div class="credential-kicker">ADMINISTRATIVE AUTHORITY</div><div class="credential-authority">'+esc(String(data.role||"admin").toUpperCase())+'</div>'+
+     '<article class="founder-credential"><div class="credential-top"><div class="credential-brand">RSEEN · OFFICIAL ADMINISTRATION ID<br>RULCONDER STUDENT EDUCATIONAL EXAMINATION NATION</div><div class="seal">✦</div></div>'+
+     '<div class="credential-kicker">OFFICIAL ADMINISTRATION IDENTITY</div><h2 class="founder-name">'+esc(data.full_name)+'</h2><div class="founder-title">'+esc(data.position_title||"RSEEN ADMINISTRATOR")+'</div>'+
+     '<div class="credential-divider"></div><div class="credential-kicker">ADMINISTRATIVE ROLE</div><div class="credential-authority">'+esc(data.role_label||"SUPER ADMINISTRATOR")+'</div>'+
+     '<div class="credential-divider"></div><div class="credential-kicker">DEPARTMENT</div><div class="credential-authority">RSEEN ADMINISTRATION</div>'+
      '<div><span class="credential-status">✓ '+esc(data.identity_status||"ACTIVE · VERIFIED")+'</span></div>'+
-     '<div class="credential-bottom"><span>ISSUED: '+esc(issued)+'</span><span>VERIFY REF: '+esc(ref)+'</span></div></article>'+
-     '<div class="pillars"><div class="pillar"><strong>INTEGRITY</strong><span>Trust</span></div><div class="pillar"><strong>SERVICE</strong><span>Responsibility</span></div><div class="pillar"><strong>EXCELLENCE</strong><span>RSEEN values</span></div></div>'+
-     rows.map(([k,v])=>'<div class="detail-row"><span class="label">'+esc(k)+':</span><span class="value">'+esc(v)+'</span></div>').join("");
+     '<div class="credential-bottom"><span>ID NUMBER: '+esc(adminId)+'</span><span>ISSUED: '+esc(issued)+'</span></div></article>'+
+     '<div class="detail-row"><span class="label">Full name:</span><span class="value">'+esc(data.full_name)+'</span></div>'+
+     '<div class="detail-row"><span class="label">Official position:</span><span class="value">'+esc(data.position_title||"RSEEN ADMINISTRATOR")+'</span></div>'+
+     '<div class="detail-row"><span class="label">Administrative role:</span><span class="value">'+esc(data.role_label||"SUPER ADMINISTRATOR")+'</span></div>'+
+     '<div class="detail-row"><span class="label">Department:</span><span class="value">RSEEN Administration</span></div>'+
+     '<div class="detail-row"><span class="label">Organisation:</span><span class="value">Rulconder Student Educational Examination Nation</span></div>'+
+     '<div class="detail-row"><span class="label">ID card number:</span><span class="value">'+esc(adminId)+'</span></div>'+
+     '<div class="detail-row"><span class="label">Date issued:</span><span class="value">'+esc(issued)+'</span></div>'+
+     '<div class="detail-row"><span class="label">Identity status:</span><span class="value">ACTIVE · VERIFIED</span></div>'+
+     '<div class="detail-row"><span class="label">QR verification:</span><span class="value">VERIFIED</span></div>';
  }else if(kind==="founder"){
    const issued=data.issued_at?new Date(data.issued_at).toLocaleDateString("en-NG",{day:"2-digit",month:"long",year:"numeric"}):"—";
    const ref=String(params.get("token")||code).replace(/-/g,"").slice(-8).toUpperCase();
