@@ -3902,6 +3902,30 @@ function addPanelGuidance(panel) {
     const identityInfo=document.createElement("p");identityInfo.textContent=identity.data?.length?"Your official RSEEN leadership identity is active. Identity status: "+identity.data.map(x=>x.account_status||"active").join(", "):"Your appointment is linked to your student account.";
     const identityNote=document.createElement("p");identityNote.textContent="Keep your official identity private and present it only when verification is required. Your leadership role does not provide administrator access.";
     identityCard.append(identityHeading,identityInfo,identityNote);panelContent.append(identityCard);
+    const passwordCard=document.createElement("section");passwordCard.className="admin-record-card";
+    const passwordTitle=document.createElement("h3");passwordTitle.textContent="Create Your Private Password";
+    const passwordInfo=document.createElement("p");passwordInfo.textContent="Set or change the private password for your RSEEN leader account. Choose 6 to 8 characters and keep it confidential.";
+    const passwordForm=document.createElement("form");passwordForm.style.cssText="display:grid;gap:10px;max-width:420px";
+    const passwordInput=document.createElement("input");passwordInput.type="password";passwordInput.placeholder="New private password (max 8 characters)";passwordInput.autocomplete="new-password";passwordInput.maxLength=8;passwordInput.minLength=6;passwordInput.required=true;passwordInput.setAttribute("aria-label","New private password");
+    const confirmInput=document.createElement("input");confirmInput.type="password";confirmInput.placeholder="Confirm private password";confirmInput.autocomplete="new-password";confirmInput.maxLength=8;confirmInput.minLength=6;confirmInput.required=true;confirmInput.setAttribute("aria-label","Confirm private password");
+    const passwordStatus=document.createElement("p");passwordStatus.setAttribute("role","status");passwordStatus.style.cssText="margin:0;font-size:13px";
+    const savePassword=document.createElement("button");savePassword.type="submit";savePassword.className="btn btn-primary";savePassword.textContent="Save Private Password";
+    passwordForm.append(passwordInput,confirmInput,savePassword,passwordStatus);
+    passwordForm.onsubmit=async event=>{
+      event.preventDefault();
+      const value=passwordInput.value;
+      if(value.length<6||value.length>8){passwordStatus.textContent="Your password must contain 6 to 8 characters.";return;}
+      if(value!==confirmInput.value){passwordStatus.textContent="The two passwords do not match.";confirmInput.focus();return;}
+      savePassword.disabled=true;savePassword.textContent="Saving…";passwordStatus.textContent="Updating your private password securely…";
+      try{
+        const changed=await supabaseClient.auth.updateUser({password:value});
+        if(changed.error)throw changed.error;
+        passwordStatus.textContent="Your private password has been updated successfully. Use it the next time you sign in.";
+        passwordInput.value="";confirmInput.value="";
+      }catch(error){passwordStatus.textContent="Password could not be updated: "+(error.message||"Please try again.");}
+      finally{savePassword.disabled=false;savePassword.textContent="Save Private Password";}
+    };
+    passwordCard.append(passwordTitle,passwordInfo,passwordForm);panelContent.append(passwordCard);
     const governance=document.createElement("section");governance.className="admin-record-card";
     const governanceTitle=document.createElement("h3");governanceTitle.textContent="Leadership responsibilities and permissions";
     const governanceText=document.createElement("p");governanceText.textContent="All appointed leaders must protect student privacy, act respectfully, keep accurate records and submit truthful reports. EXCOS members additionally coordinate executive duties, meetings and approved student-representation activities. Leadership appointments do not grant Founder or administrator permissions. Only the Founder/admin can approve public announcements, change official results, manage payments, publish assessments or change account permissions.";
