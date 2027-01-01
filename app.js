@@ -1638,7 +1638,7 @@
       if(saved.error){status.textContent="Certificate could not be issued: "+saved.error.message;await checkEligibility();return;}
       status.textContent="Certificate issued using the official finalised score. Preparing the certificate download…";
       const student=students.data.find(x=>x.user_id===studentSelect.value)||{};
-      const leader=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",studentSelect.value).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
+      const leader=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",studentSelect.value).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
       if(leader.error)throw leader.error;
       const certificateData={...saved.data,student_code:student.student_code||saved.data.student_code,department:student.department||saved.data.department,school_name:student.school_name||saved.data.school_name,is_leader:!!leader.data,leadership_position:leader.data?.position_title||null,appointed_on:leader.data?.appointed_on||null};
       await downloadRseenDocument("certificate",certificateData,publish,status);
@@ -1664,14 +1664,14 @@
       supabaseClient.from("profiles").select("full_name,avatar_url").eq("id",user.id).maybeSingle(),
       supabaseClient.from("student_profiles").select("student_code,class_level,department,school_name,identity_verification_token").eq("user_id",user.id).maybeSingle(),
       supabaseClient.from("monthly_sessions").select("id,title").eq("status","active").order("starts_on",{ascending:false}).limit(1).maybeSingle(),
-      supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle()
+      supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle()
     ]);
     if(certs.error||profile.error||student.error||activeSession.error||leadership.error){renderMessage("Your certificate centre could not load: "+(certs.error||profile.error||student.error||activeSession.error||leadership.error).message);return;}
     let certSession=activeSession.data;
     if(!certSession){const latest=await supabaseClient.from("monthly_sessions").select("id,title").order("starts_on",{ascending:false}).limit(1).maybeSingle();if(latest.error){renderMessage("Your monthly session could not load: "+latest.error.message);return;}certSession=latest.data;}
     panelContent.innerHTML="";
     const heading=document.createElement("h3");heading.textContent="RSEEN Certificate Generator";
-    const intro=document.createElement("p");intro.textContent="Generate your monthly RSEEN certificate once your result is finalised. There is no minimum score requirement: any finalised score, including a low score or 0%, can receive a certificate. Your actual score will be displayed accurately.";
+    const intro=document.createElement("p");intro.textContent="Generate your monthly RSEEN certificate once your result is finalised. A minimum final score of 60% is required. Certificates are issued only after your result is officially finalised and approved.";
     panelContent.append(heading,intro);
     const resultBox=document.createElement("section");resultBox.className="admin-record-card";
     const resultTitle=document.createElement("h4");resultTitle.textContent="Your latest approved result";
@@ -4587,7 +4587,7 @@ function addPanelGuidance(panel) {
     panelContent.innerHTML="<p>Loading your class results…</p>";
     const identity=await getStudentIdentity(),className=identity.student.class_level||"";
     if(!className){renderMessage("Your registered class is missing. Update your profile before viewing class results.");return;}
-    if(!["JSS1","JSS2","JSS3"].includes(className.toUpperCase().replace(/\s+/g,""))){renderMessage("General Class Results is available for JSS1, JSS2 and JSS3 only.");return;}
+    if(!["JSS1","JSS2","JSS3","SSS1","SSS2","SSS3"].includes(className.toUpperCase().replace(/\s+/g,""))){renderMessage("General Class Results is available for registered RSEEN classes JSS1 through SSS3.");return;}
     const sessions=await supabaseClient.from("monthly_sessions").select("id,title,session_code,starts_on").order("starts_on",{ascending:false}).limit(36);
     if(sessions.error){renderMessage("Monthly sessions could not be loaded: "+sessions.error.message);return;}
     panelContent.innerHTML="";const heading=document.createElement("h3");heading.textContent="General Class Results · "+className;panelContent.append(heading);
@@ -4611,7 +4611,7 @@ function addPanelGuidance(panel) {
     if(!result.data?.length){const empty=document.createElement("p");empty.textContent="Your approved monthly results will appear here after the administrator publishes them.";panelContent.append(empty);return;}
     const [ownProfile,leadership]=await Promise.all([
       supabaseClient.from("profiles").select("full_name").eq("id",user.id).maybeSingle(),
-      supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle()
+      supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle()
     ]);
     if(ownProfile.error||leadership.error){renderMessage("Your identity details could not be confirmed: "+(ownProfile.error||leadership.error).message);return;}
     const registeredFullName=ownProfile.data?.full_name||user.user_metadata?.full_name||"";
@@ -5322,7 +5322,7 @@ async function renderStudentNotificationsPanel() {
         const box=document.createElement("section");box.className="admin-record-card";box.hidden=true;
         detail.onclick=async()=>{if(!box.hidden){box.hidden=true;return;}detail.disabled=true;box.hidden=false;box.textContent="Loading activity marks…";try{const rows=await getMonthlyActivityMarkRows(row.student_id,row.session_id);box.innerHTML="";rows.forEach(x=>{const line=document.createElement("p");line.textContent=x.activity.title+" · "+x.activity.activity_type+" · "+(x.submission?String(x.submission.score??"Not marked")+" / "+String(x.activity.max_score??"—")+" · "+x.submission.status:"Not submitted");box.append(line);if(x.submission?.examiner_feedback){const fb=document.createElement("small");fb.textContent="Feedback: "+x.submission.examiner_feedback;box.append(fb);}});}catch(e){box.textContent="Could not load marks: "+e.message;}finally{detail.disabled=false;}};
         csv.onclick=async()=>{csv.disabled=true;try{const rows=await getMonthlyActivityMarkRows(row.student_id,row.session_id);exportMonthlyScoreCSV(row,n.full_name||n.student_code||"Student",rows);}catch(e){msg.textContent="Download failed: "+e.message;}finally{csv.disabled=false;}};
-        certificate.onclick=async()=>{certificate.disabled=true;msg.textContent="Issuing certificate from the approved result…";try{const issued=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:row.student_id,p_session_id:row.session_id});if(issued.error)throw issued.error;const leader=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",row.student_id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();if(leader.error)throw leader.error;const data={...issued.data,full_name:n.full_name||issued.data.full_name,student_code:n.student_code||issued.data.student_code,class_level:n.class_level||issued.data.class_level,department:n.department||issued.data.department,school_name:n.school_name||issued.data.school_name,session_title:row.monthly_sessions?.title||issued.data.session_title,score_percent:row.overall_percent,rating_band:row.rating_band,position:row.position,is_leader:!!leader.data,leadership_position:leader.data?.position_title||null,appointed_on:leader.data?.appointed_on||null};await downloadRseenDocument("certificate",data,certificate,msg);}catch(e){msg.textContent="Certificate could not be downloaded: "+e.message;certificate.disabled=false;}};
+        certificate.onclick=async()=>{certificate.disabled=true;msg.textContent="Issuing certificate from the approved result…";try{const issued=await supabaseClient.rpc("admin_generate_rseen_certificate",{p_student_id:row.student_id,p_session_id:row.session_id});if(issued.error)throw issued.error;const leader=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",row.student_id).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();if(leader.error)throw leader.error;const data={...issued.data,full_name:n.full_name||issued.data.full_name,student_code:n.student_code||issued.data.student_code,class_level:n.class_level||issued.data.class_level,department:n.department||issued.data.department,school_name:n.school_name||issued.data.school_name,session_title:row.monthly_sessions?.title||issued.data.session_title,score_percent:row.overall_percent,rating_band:row.rating_band,position:row.position,is_leader:!!leader.data,leadership_position:leader.data?.position_title||null,appointed_on:leader.data?.appointed_on||null};await downloadRseenDocument("certificate",data,certificate,msg);}catch(e){msg.textContent="Certificate could not be downloaded: "+e.message;certificate.disabled=false;}};
         actions.append(detail,csv,certificate);card.append(h,p,score,weights,actions,msg,box);list.append(card);
       });
     }
@@ -5960,7 +5960,7 @@ async function renderStudentNotificationsPanel() {
           if(resultQuery.error)throw resultQuery.error;
           idResult=resultQuery.data;
         }
-        const leadershipQuery=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("profile_category","excos").eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
+        const leadershipQuery=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",user.id).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
         if(leadershipQuery.error)throw leadershipQuery.error;
         const idData={
           is_leader:!!leadershipQuery.data,leadership_position:leadershipQuery.data?.position_title||null,appointed_on:leadershipQuery.data?.appointed_on||null,identity_verification_token:student.identity_verification_token||null,
