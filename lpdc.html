@@ -209,6 +209,57 @@ async function showPanel(name){
   async function load(){list.innerHTML="";const q=await db.from("rseen_lpdc_workspace_items").select("id,title,body,status,created_at,created_by").eq("module_key","video-meetings").eq("visibility","community").order("created_at",{ascending:false}).limit(50);if(q.error){list.append(record("Unable to load meetings",q.error.message));return;}if(!q.data?.length){list.append(record("No meetings shared yet","Start a Google Meet and share its link above."));return;}q.data.forEach(x=>{const card=record(x.title,x.body.replace(/GOOGLE_MEET_URL:\s*/,"").replace(/https:\/\/meet\.google\.com\/[a-z-]+/,"").trim()+"\n"+x.status,new Date(x.created_at).toLocaleString());const match=x.body.match(/GOOGLE_MEET_URL:\s*(https:\/\/meet\.google\.com\/[a-z-]+)/);if(match){const link=document.createElement("a");link.href=match[1];link.target="_blank";link.rel="noopener noreferrer";link.textContent="Join Google Meet";link.className="primary";link.style.display="inline-block";link.style.marginTop="10px";link.style.textDecoration="none";card.append(link);}list.append(card);});}
   await load();
  }
+ async function getLPDCDirectory(){
+  const r=await db.rpc("get_lpdc_active_leader_directory");
+  if(r.error)throw r.error;
+  return r.data||[];
+ }
+ async function showDirectory(root){
+  root.querySelector("h2").textContent="Leadership Members Directory";
+  const note=record("Verified appointed leaders","This directory shows only leaders with an active, officially appointed RSEEN leadership ID.");
+  root.append(note);
+  try{
+   const members=await getLPDCDirectory();
+   if(!members.length){root.append(record("No linked leaders yet","Active leadership accounts will appear here once activated."));return;}
+   members.forEach(m=>{
+    const card=record(m.full_name,m.position_title||"RSEEN Leader");
+    if(m.profile_photo_url){const img=document.createElement("img");img.src=m.profile_photo_url;img.alt="Profile photo of "+m.full_name;img.loading="lazy";img.style.cssText="width:64px;height:64px;border-radius:50%;object-fit:cover;margin-bottom:8px";card.prepend(img);}
+    root.append(card);
+   });
+  }catch(e){root.append(record("Directory unavailable",e.message||"Please try again."));}
+ }
+ async function showPrivateMessages(root){
+  root.querySelector("h2").textContent="Private Leadership Messages";
+  root.append(record("Secure one-to-one messages","Choose an active appointed leader and send a private text message. Only the sender and recipient can read the conversation."));
+  const directory=await getLPDCDirectory();
+  const form=document.createElement("form");form.className="record";
+  form.innerHTML='<div class="field"><label for="lpdcRecipient">Send to</label><select id="lpdcRecipient" required><option value="">Choose a leader</option></select></div><div class="field"><label for="lpdcSubject">Subject</label><input id="lpdcSubject" maxlength="160" minlength="3" required placeholder="Message subject"></div><div class="field"><label for="lpdcMessage">Message</label><textarea id="lpdcMessage" rows="4" maxlength="5000" required placeholder="Write your private message…"></textarea></div><button class="primary" type="submit">Send Private Message</button><p class="status" id="lpdcMessageStatus"></p>';
+  root.append(form);
+  const select=$("lpdcRecipient");
+  directory.filter(x=>x.account_user_id!==user.id).forEach(m=>{const o=document.createElement("option");o.value=m.account_user_id;o.textContent=m.full_name+" — "+m.position_title; o.dataset.profileId=m.profile_id;select.append(o);});
+  const list=document.createElement("div");root.append(list);
+  form.onsubmit=async e=>{
+   e.preventDefault();const option=select.selectedOptions[0];if(!option||!option.value)return;
+   const subject=$("lpdcSubject").value.trim(),message=$("lpdcMessage").value.trim();
+   const saved=await db.from("rseen_leadership_messages").insert({leader_profile_id:option.dataset.profileId,recipient_user_id:option.value,sent_by:user.id,subject,message});
+   $("lpdcMessageStatus").textContent=saved.error?"Message not sent: "+saved.error.message:"Private message sent.";
+   if(!saved.error){form.reset();await loadMessages();}
+  };
+  async function loadMessages(){
+   list.innerHTML="<h3>Inbox & Sent Messages</h3>";
+   const q=await db.from("rseen_leadership_messages").select("id,leader_profile_id,recipient_user_id,sent_by,subject,message,read_at,created_at").or("sent_by.eq."+user.id+",recipient_user_id.eq."+user.id).order("created_at",{ascending:false}).limit(100);
+   if(q.error){list.append(record("Messages unavailable",q.error.message));return;}
+   if(!q.data?.length){list.append(record("No private messages yet","Messages you send or receive will appear here."));return;}
+   const names=new Map(directory.map(x=>[x.account_user_id,x.full_name]));
+   q.data.forEach(m=>{
+    const sent=m.sent_by===user.id,other=sent?m.recipient_user_id:m.sent_by;
+    const card=record(m.subject,m.message,(sent?"To: ":"From: ")+(names.get(other)||"RSEEN Leader")+" · "+new Date(m.created_at).toLocaleString()+" · "+(sent?"Sent":m.read_at?"Read":"Unread"));
+    if(!sent&&!m.read_at){const read=document.createElement("button");read.type="button";read.className="secondary";read.textContent="Mark as read";read.onclick=async()=>{const u=await db.from("rseen_leadership_messages").update({read_at:new Date().toISOString()}).eq("id",m.id);if(u.error)alert("Could not update message: "+u.error.message);else await loadMessages();};card.append(read);}
+    list.append(card);
+   });
+  }
+  await loadMessages();
+ }
  async function showGenericModule(name,root){
   const [title,visibility]=genericModules[name];const h=root.querySelector("h2");h.textContent=title;
   const form=document.createElement("form");form.className="record";form.innerHTML='<div class="field"><label for="lpdcItemTitle">Title</label><input id="lpdcItemTitle" maxlength="180" required placeholder="Enter a title"></div><div class="field"><label for="lpdcItemBody">Details</label><textarea id="lpdcItemBody" rows="4" maxlength="10000" placeholder="Write details…"></textarea></div><button class="primary" type="submit">Save / Submit</button><p class="status" id="lpdcItemStatus"></p>';
@@ -281,6 +332,8 @@ async function showPanel(name){
  "login-history":["Login History","Review available account sign-in activity."]
  };
  if(name==="logout"){await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");return;}
+ if(name==="private-messages"){await showPrivateMessages(root);return;}
+ if(name==="directory"){await showDirectory(root);return;}
  if(name==="video-meetings"){await showVideoMeetings(root);return;}
  if(genericModules[name]){await showGenericModule(name,root);return;}
  if(extraPanels[name]){h.textContent=extraPanels[name][0];root.append(record(extraPanels[name][0],extraPanels[name][1]));if(name==="directory"){const q=await db.from("leadership_identity_cards").select("leadership_profiles!inner(full_name,position_title,profile_category,photo_url,is_published,appointment_status)").eq("identity_status","active").eq("leadership_profiles.is_published",true).eq("leadership_profiles.appointment_status","appointed").limit(100);if(q.error){addText("Directory unavailable",q.error.message);return;}addList(root,q.data,(x)=>record(x.leadership_profiles?.full_name,x.leadership_profiles?.position_title,x.leadership_profiles?.profile_category));}if(name==="leadership-id"){const q=await db.from("leadership_identity_cards").select("identity_number,official_email,identity_status,account_status,issued_at").eq("id",leader.cardId).maybeSingle();if(q.error){addText("ID details unavailable",q.error.message);return;}if(q.data)addList(root,[q.data],x=>record(x.identity_number||"Leadership ID", "Status: "+x.identity_status+"\\nAccount: "+x.account_status+"\\nOfficial email: "+(x.official_email||"Not listed"),x.issued_at?new Date(x.issued_at).toLocaleDateString():""));}if(name==="meetings"||name==="schedule-meeting"){const q=await db.from("rseen_leadership_meetings").select("id,title,description,starts_at,location,status").order("starts_at",{ascending:false}).limit(30);if(!q.error)addList(root,q.data,x=>record(x.title,(x.description||"")+"\\n"+(x.location||"Online / to be confirmed")+"\\n"+(x.status||""),x.starts_at?new Date(x.starts_at).toLocaleString():"Date pending"));}return;}
