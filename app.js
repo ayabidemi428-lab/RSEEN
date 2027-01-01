@@ -3228,7 +3228,7 @@ function addPanelGuidance(panel) {
       if(key==="council"){
         const h=document.createElement("h3");h.textContent="RSEEN Student Council";body.append(h);
         const es=await supabaseClient.from("rseen_elections").select("id,title,election_year,status").eq("status","closed").order("election_year",{ascending:false});
-        for(const e of es.data||[]){const results=await supabaseClient.rpc("get_rseen_election_results",{p_election_id:e.id});for(const pos of results.data||[]){const ranked=[...(pos.candidates||[])].sort((a,b)=>Number(b.votes||0)-Number(a.votes||0));const top=ranked[0];const tied=top&&ranked.filter(c=>Number(c.votes||0)===Number(top.votes||0)).length>1;const appointed=top&&!tied?await supabaseClient.from("leadership_profiles").select("appointment_status,tenure_start,tenure_end").eq("election_candidate_id",top.candidate_id).maybeSingle():{data:null};const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=pos.position_title;const p=document.createElement("p");p.textContent=!top||Number(top.votes||0)===0?"No elected officer recorded":tied?"Result awaiting administrator tie resolution":top.full_name+" · "+e.election_year+" · "+top.votes+" vote(s) — "+(appointed.data?.appointment_status==="appointed"?"Founder-approved EXCOS officer; one-year service term "+(appointed.data.tenure_start||"")+" to "+(appointed.data.tenure_end||"")+".":"Elected winner; awaiting Founder appointment approval before EXCOS activation.");card.append(t,p);body.append(card);}}
+        for(const e of es.data||[]){const results=await supabaseClient.rpc("get_rseen_election_results",{p_election_id:e.id});for(const pos of results.data||[]){const ranked=[...(pos.candidates||[])].sort((a,b)=>Number(b.votes||0)-Number(a.votes||0));const top=ranked[0];const tied=top&&ranked.filter(c=>Number(c.votes||0)===Number(top.votes||0)).length>1;const appointed=top&&!tied?await supabaseClient.from("leadership_profiles").select("appointment_status,tenure_start,tenure_end").eq("election_candidate_id",top.candidate_id).maybeSingle():{data:null};const card=document.createElement("section");card.className="leadership-admin-card";const t=document.createElement("h4");t.textContent=pos.position_title;const p=document.createElement("p");p.textContent=!top||Number(top.votes||0)===0?"No elected officer recorded":tied?"Result awaiting administrator tie resolution":top.full_name+" · "+e.election_year+" · "+top.votes+" vote(s) — "+(appointed.data?.appointment_status==="appointed"?"Founder-approved EXCOS officer; one-year service term "+(appointed.data.tenure_start||"")+" to "+(appointed.data.tenure_end||"")+".":appointed.data?.appointment_status==="declined"?"Elected winner; Founder declined the appointment. The position is currently vacant.":"Elected winner; awaiting Founder appointment approval before EXCOS activation.");card.append(t,p);body.append(card);}}
         if(!es.data?.length)body.textContent="The elected Student Council will appear here after an election is closed and results are published.";
         const cert=document.createElement("p");cert.textContent="Leadership service certificates: eligible elected officers can request or receive a certificate after their term is verified and completed by the administrator.";body.append(cert);return;
       }
@@ -3404,6 +3404,7 @@ function addPanelGuidance(panel) {
           const candidate=await supabaseClient.from("rseen_election_candidates").select("id,is_disqualified,disqualification_reason").eq("id",a.candidate_id).maybeSingle();
           if(candidate.data){
             const state=document.createElement("p");state.textContent=candidate.data.is_disqualified?"Candidate status: DISQUALIFIED"+(candidate.data.disqualification_reason?" — "+candidate.data.disqualification_reason:""):"Candidate status: APPROVED — listed in the election board.";card.append(state);
+            if(election.data?.status!=="closed"&&election.data?.status!=="cancelled"){
             const action=document.createElement("button");action.type="button";action.className="btn btn-secondary";action.textContent=candidate.data.is_disqualified?"Restore candidate":"Disapprove / disqualify candidate";
             action.onclick=async()=>{
               const reason=window.prompt(candidate.data.is_disqualified?"Optional reason for restoring this candidate:":"State the reason for disqualifying this candidate:");
@@ -3421,6 +3422,7 @@ function addPanelGuidance(panel) {
               await loadApplications();
             };
             card.append(action);
+            }else{const closedNote=document.createElement("small");closedNote.textContent="The election is closed. The Founder can approve or decline this elected appointment in Leadership Management; election results will remain unchanged.";card.append(closedNote);}
           }
         }
         applicationsArea.append(card);
