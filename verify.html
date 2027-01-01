@@ -55,7 +55,7 @@ button:disabled{opacity:.55;cursor:default}
 <div class="footer">Official RSEEN verification service · Learn • Prepare • Excel</div>
 </main>
 <script>
-const client=window.supabase.createClient("https://mwqqvkrbbwedavmajgyx.supabase.co","sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-");
+const client=window.supabase.createClient("https://mwqqvkrbbwedavmajgyx.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cXF2a3JiYndlZGF2bWFqZ3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MDM5MDEsImV4cCI6MjExNDE3OTkwMX0.1v3fizMcrVQbcwdkp0aCXf9G7u9kNf2liHz_EIMlSx8");
 const form=document.getElementById("verify-form"),input=document.getElementById("code"),box=document.getElementById("result");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function verify(code,kindOverride){
@@ -92,7 +92,7 @@ async function verify(code,kindOverride){
    const idToken=params.get("token")||code;
    if(idToken){
      try{
-       const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-id-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-"},body:JSON.stringify({type:kind,token:idToken})});
+       const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-id-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cXF2a3JiYndlZGF2bWFqZ3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MDM5MDEsImV4cCI6MjExNDE3OTkwMX0.1v3fizMcrVQbcwdkp0aCXf9G7u9kNf2liHz_EIMlSx8"},body:JSON.stringify({type:kind,token:idToken})});
        const login=await response.json();
        if(response.ok&&login.token_hash){
          box.className="result valid";box.innerHTML='<div class="status">ID LOGIN APPROVED</div><p>Opening your secure RSEEN dashboard…</p>';
