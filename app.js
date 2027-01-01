@@ -3562,39 +3562,63 @@ function addPanelGuidance(panel) {
 
   async function renderAdminIdentityPanel(){
     panelContent.innerHTML="";
-    const intro=document.createElement("p");intro.textContent="Issue individual premium green-and-gold RSEEN ID cards to active administrators. EXCOS and other recognised leaders are handled in Leadership ID Cards.";
+    const intro=document.createElement("p");
+    intro.textContent="Issue individual premium green-and-gold RSEEN identity cards to active non-founder administrators. EXCOS and recognised non-EXCOS leaders are handled in Leadership ID Cards.";
     const section=document.createElement("section");section.className="admin-record-card";
     const heading=document.createElement("h3");heading.textContent="Select an administrator";
     const select=document.createElement("select");select.style.width="100%";select.setAttribute("aria-label","Select an active RSEEN administrator");
     const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose administrator";select.append(placeholder);
+    const actions=document.createElement("div");actions.className="admin-action-row";
+    const reload=document.createElement("button");reload.type="button";reload.className="btn btn-secondary";reload.textContent="Refresh administrator list";
     const button=document.createElement("button");button.type="button";button.className="btn btn-primary";button.textContent="Generate Administrator Golden ID";
     const status=document.createElement("p");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
-    const preview=document.createElement("img");preview.alt="RSEEN administrator identity card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:18px;box-shadow:0 12px 34px rgba(99,72,12,.22)";
-    section.append(heading,select,button,status,preview);panelContent.append(intro,section);
+    const preview=document.createElement("img");preview.alt="Generated RSEEN administrator identity card";preview.hidden=true;preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:18px;box-shadow:0 12px 34px rgba(99,72,12,.22)";
+    actions.append(reload,button);section.append(heading,select,actions,status,preview);panelContent.append(intro,section);
     let admins=[];
-    try{
-      status.textContent="Loading active administrators…";
-      const result=await supabaseClient.rpc("get_rseen_admin_id_candidates");
-      if(result.error)throw result.error;
-      admins=result.data||[];
-      admins.forEach(admin=>{const option=document.createElement("option");option.value=admin.user_id;option.textContent=(admin.full_name||"RSEEN Administrator")+" — "+String(admin.role||"admin").toUpperCase();select.append(option);});
-      status.textContent=admins.length?admins.length+" active administrator(s) available.":"No other active administrator accounts are currently registered.";
-    }catch(error){status.textContent="Administrator list could not load: "+(error.message||"Please try again.");}
+    let previewUrl=null;
+    const setStatus=(message)=>{status.textContent=message;};
+    async function loadAdmins(){
+      reload.disabled=true;button.disabled=true;select.disabled=true;select.innerHTML="";select.append(placeholder);admins=[];
+      setStatus("Loading active administrator accounts…");
+      try{
+        const result=await supabaseClient.rpc("get_rseen_admin_id_candidates");
+        if(result.error)throw result.error;
+        admins=Array.isArray(result.data)?result.data:[];
+        admins.forEach(admin=>{
+          if(!admin?.user_id)return;
+          const option=document.createElement("option");option.value=admin.user_id;
+          option.textContent=(admin.full_name||"RSEEN Administrator")+" — "+String(admin.role||"admin").toUpperCase();
+          select.append(option);
+        });
+        if(admins.length){setStatus(admins.length+" active administrator(s) available. Select one to generate their official ID.");}
+        else{setStatus("No eligible active non-founder administrator accounts were returned. Confirm the administrator has an active Admin role in RSEEN.");}
+      }catch(error){setStatus("Administrator list could not load: "+(error?.message||"Please try again."));}
+      finally{reload.disabled=false;select.disabled=admins.length===0;button.disabled=admins.length===0;}
+    }
+    reload.onclick=loadAdmins;
     button.onclick=async()=>{
       const admin=admins.find(x=>x.user_id===select.value);
-      if(!admin){status.textContent="Select an administrator first.";return;}
-      button.disabled=true;preview.removeAttribute("src");status.textContent="Creating the administrator's official identity record…";
+      if(!admin){setStatus("Select an administrator first.");return;}
+      button.disabled=true;reload.disabled=true;select.disabled=true;preview.hidden=true;
+      setStatus("Verifying administrator permission and generating the official identity record…");
       try{
         const issued=await supabaseClient.rpc("generate_rseen_admin_identity",{p_admin_user_id:admin.user_id});
         if(issued.error)throw issued.error;
         const data=issued.data;
+        if(!data||typeof data!=="object"||!data.verification_token||!data.full_name)throw new Error("The database did not return a complete administrator identity record. No card was downloaded.");
         const blob=await buildRseenDownloadBlob("admin_id",data);
-        const url=URL.createObjectURL(blob);preview.src=url;preview.onload=()=>URL.revokeObjectURL(url);
-        const link=document.createElement("a");link.href=url;link.download="RSEEN-"+String(data.full_name||"Administrator").replace(/[^a-z0-9]+/gi,"-")+"-Administrator-ID.png";document.body.append(link);link.click();link.remove();
-        status.textContent="Official ID generated for "+data.full_name+". Scan its QR code to verify this administrator's own details.";
-      }catch(error){status.textContent="Administrator ID could not be generated: "+(error.message||"Please try again.");}
-      finally{button.disabled=false;}
+        if(!(blob instanceof Blob)||blob.size===0)throw new Error("The ID card image could not be rendered. Please retry.");
+        if(previewUrl)URL.revokeObjectURL(previewUrl);
+        previewUrl=URL.createObjectURL(blob);
+        preview.src=previewUrl;preview.hidden=false;
+        const safeName=String(data.full_name||"Administrator").trim().replace(/[^a-z0-9]+/gi,"-").replace(/^-|-$/g,"")||"Administrator";
+        const link=document.createElement("a");link.href=previewUrl;link.download="RSEEN-"+safeName+"-Administrator-ID.png";link.style.display="none";document.body.append(link);link.click();link.remove();
+        setStatus("SUCCESS: Official RSEEN Administrator ID generated for "+data.full_name+". The PNG download has been started. Scan the QR code to verify the administrator's identity.");
+        window.setTimeout(()=>{if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}},60000);
+      }catch(error){setStatus("Administrator ID generation failed: "+(error?.message||"Please try again. If this continues, share this exact message with RSEEN support."));}
+      finally{button.disabled=admins.length===0;reload.disabled=false;select.disabled=admins.length===0;}
     };
+    await loadAdmins();
   }
 
   async function renderLeadershipIdentityPanel(){
