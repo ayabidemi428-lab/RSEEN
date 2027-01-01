@@ -5572,16 +5572,18 @@ async function renderStudentNotificationsPanel() {
     const roomDescription=document.createElement("p");roomDescription.style.color="#64748b";
     const messages=document.createElement("div");messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
     const form=document.createElement("form");form.style.cssText="display:grid;gap:9px";
-    const composer=document.createElement("textarea");composer.rows=3;composer.maxLength=4000;composer.placeholder="Write a question or helpful explanation…";
+    const composer=document.createElement("textarea");composer.rows=3;composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
+    const emojiBar=document.createElement("div");emojiBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+    ["😀","😂","🥰","❤️","👍","👏","🙏","🎉","🔥","💚","📚","🌟"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.className="btn btn-secondary";b.style.cssText="padding:6px 9px;min-width:38px";b.setAttribute("aria-label","Insert "+emoji);b.onclick=()=>{const at=composer.selectionStart??composer.value.length;composer.value=composer.value.slice(0,at)+emoji+composer.value.slice(at);composer.focus();composer.selectionStart=composer.selectionEnd=at+emoji.length;};emojiBar.append(b);});
     const attach=document.createElement("input");attach.type="file";attach.accept="image/jpeg,image/png,image/webp,image/gif,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,application/pdf,.docx,.pptx,.xlsx";
     const mediaHint=document.createElement("small");mediaHint.textContent="Attach an image, voice note or learning document (maximum 50 MB).";
     const controls=document.createElement("div");controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
     const record=document.createElement("button");record.type="button";record.className="btn btn-secondary";record.textContent="🎙 Record voice note";
     const send=document.createElement("button");send.type="submit";send.className="btn btn-primary";send.textContent="Send message";
     const status=document.createElement("p");status.setAttribute("role","status");
-    controls.append(record,send);form.append(composer,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
-    let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false;
-    const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);}catch(_){}stream?.getTracks().forEach(t=>t.stop());};
+    controls.append(record,send);form.append(composer,emojiBar,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
+    let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
+    const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
     record.onclick=async()=>{
       if(recorder?.state==="recording"){recorder.stop();record.textContent="🎙 Record voice note";return;}
@@ -5595,12 +5597,64 @@ async function renderStudentNotificationsPanel() {
         recorder.start();record.textContent="■ Stop recording";status.textContent="Recording voice note…";
       }catch(e){status.textContent=e.message;status.style.color="#b42318";}
     };
+    const callPanel=document.createElement("section");callPanel.className="admin-record-card";callPanel.hidden=true;callPanel.style.cssText="position:fixed;z-index:10000;inset:10px;max-width:520px;margin:auto;align-self:center;background:#fff;border:2px solid #087a49;box-shadow:0 15px 50px #0005;display:grid;gap:10px;padding:16px;border-radius:18px;max-height:90vh;overflow:auto";
+    const callTitle=document.createElement("h3");callTitle.textContent="RSEEN Call";
+    const callState=document.createElement("p");callState.textContent="Connecting…";
+    const remoteVideo=document.createElement("video");remoteVideo.autoplay=true;remoteVideo.playsInline=true;remoteVideo.style.cssText="width:100%;max-height:42vh;background:#10251a;border-radius:12px";
+    const localVideo=document.createElement("video");localVideo.autoplay=true;localVideo.muted=true;localVideo.playsInline=true;localVideo.style.cssText="width:112px;max-height:120px;position:absolute;right:28px;top:72px;border:2px solid white;border-radius:10px;background:#203";
+    const callActions=document.createElement("div");callActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    const endCall=document.createElement("button");endCall.type="button";endCall.className="btn btn-primary";endCall.textContent="End call";
+    const acceptCall=document.createElement("button");acceptCall.type="button";acceptCall.className="btn btn-primary";acceptCall.textContent="Accept call";acceptCall.hidden=true;
+    const declineCall=document.createElement("button");declineCall.type="button";declineCall.className="btn btn-secondary";declineCall.textContent="Decline";declineCall.hidden=true;
+    callActions.append(acceptCall,declineCall,endCall);callPanel.append(callTitle,callState,remoteVideo,localVideo,callActions);document.body.append(callPanel);
+    const callCleanup=()=>{try{activeCall?.pc?.close();}catch(_){}activeCall?.stream?.getTracks().forEach(t=>t.stop());activeCall=null;pendingIncomingCall=null;remoteVideo.srcObject=null;localVideo.srcObject=null;callPanel.hidden=true;};
+    async function signalPeer(peerId,type,payload=null){const r=await supabaseClient.from("rseen_chat_call_signals").insert({caller_id:user.id,callee_id:peerId,signal_type:type,payload});if(r.error)throw r.error;}
+    async function attachCallStream(pc,video){const media=await navigator.mediaDevices.getUserMedia({audio:true,video:!!video});activeCall.stream=media;media.getTracks().forEach(t=>pc.addTrack(t,media));localVideo.srcObject=media;localVideo.hidden=!video;return media;}
+    async function beginCall(peerId,video){if(peerId===user.id||activeCall){status.textContent="You are already in a call.";return;}try{
+      if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw new Error("Calls are not supported by this browser. Update Chrome and allow microphone/camera access.");
+      const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+      activeCall={peerId,pc,stream:null,remoteDescription:false,queuedIce:[],video};
+      callPanel.hidden=false;callTitle.textContent=video?"RSEEN Video Call":"RSEEN Voice Call";callState.textContent="Requesting microphone"+(video?" and camera":"")+"…";
+      pc.ontrack=e=>{remoteVideo.srcObject=e.streams[0];remoteVideo.hidden=!video;};
+      pc.onicecandidate=e=>{if(e.candidate)signalPeer(peerId,"ice-candidate",e.candidate.toJSON()).catch(err=>callState.textContent="Call network error: "+err.message);};
+      await attachCallStream(pc,video);
+      const offer=await pc.createOffer();await pc.setLocalDescription(offer);await signalPeer(peerId,"offer",{sdp:pc.localDescription.toJSON(),video});
+      callState.textContent="Calling… waiting for the other person to answer.";
+    }catch(err){callState.textContent=err.message;callCleanup();}}
+    async function acceptIncoming(){const offer=pendingIncomingCall;if(!offer)return;try{
+      const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+      activeCall={peerId:offer.caller_id,pc,stream:null,remoteDescription:false,queuedIce:[],video:!!offer.payload?.video};
+      pc.ontrack=e=>{remoteVideo.srcObject=e.streams[0];remoteVideo.hidden=!activeCall.video;};
+      pc.onicecandidate=e=>{if(e.candidate)signalPeer(offer.caller_id,"ice-candidate",e.candidate.toJSON()).catch(err=>callState.textContent=err.message);};
+      await attachCallStream(pc,activeCall.video);await pc.setRemoteDescription(new RTCSessionDescription(offer.payload.sdp));activeCall.remoteDescription=true;
+      for(const c of activeCall.queuedIce)await pc.addIceCandidate(new RTCIceCandidate(c));activeCall.queuedIce=[];
+      const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signalPeer(offer.caller_id,"answer",{sdp:pc.localDescription.toJSON()});
+      pendingIncomingCall=null;acceptCall.hidden=true;declineCall.hidden=true;callState.textContent="Connected.";
+    }catch(err){callState.textContent="Could not accept call: "+err.message;callCleanup();}}
+    acceptCall.onclick=acceptIncoming;
+    declineCall.onclick=async()=>{if(pendingIncomingCall)await signalPeer(pendingIncomingCall.caller_id,"reject").catch(()=>{});callCleanup();};
+    endCall.onclick=async()=>{if(activeCall)await signalPeer(activeCall.peerId,"hangup").catch(()=>{});callCleanup();};
+    callChannel=supabaseClient.channel("rseen-chat-calls-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_call_signals"},async payload=>{
+      const sig=payload.new||{};
+      if(sig.callee_id===user.id&&sig.signal_type==="offer"){
+        if(activeCall||pendingIncomingCall){await signalPeer(sig.caller_id,"busy").catch(()=>{});return;}
+        pendingIncomingCall=sig;callPanel.hidden=false;callTitle.textContent=sig.payload?.video?"Incoming video call":"Incoming voice call";callState.textContent="Incoming call from RSEEN community member "+sig.caller_id.slice(0,8);acceptCall.hidden=false;declineCall.hidden=false;endCall.hidden=true;
+      }else if(activeCall&&sig.callee_id===user.id&&sig.caller_id===activeCall.peerId){
+        if(sig.signal_type==="answer"){await activeCall.pc.setRemoteDescription(new RTCSessionDescription(sig.payload.sdp));activeCall.remoteDescription=true;for(const c of activeCall.queuedIce)await activeCall.pc.addIceCandidate(new RTCIceCandidate(c));activeCall.queuedIce=[];callState.textContent="Connected.";}
+        else if(sig.signal_type==="ice-candidate"){if(activeCall.remoteDescription)await activeCall.pc.addIceCandidate(new RTCIceCandidate(sig.payload));else activeCall.queuedIce.push(sig.payload);}
+        else if(["hangup","reject","busy"].includes(sig.signal_type)){callState.textContent=sig.signal_type==="busy"?"The person is already in another call.":"The call has ended.";setTimeout(callCleanup,1200);}
+      }
+    }).subscribe();
+    const emojiReactions=["👍","❤️","😂","😮","😢","🙏","🎉","👏","🔥","💚"];
+    async function loadMessageReactions(ids){if(!ids.length)return new Map();const r=await supabaseClient.from("rseen_chat_reactions").select("message_id,user_id,emoji").in("message_id",ids);const map=new Map();(r.data||[]).forEach(x=>{if(!map.has(x.message_id))map.set(x.message_id,[]);map.get(x.message_id).push(x);});return map;}
+    async function toggleReaction(messageId,emoji){const existing=await supabaseClient.from("rseen_chat_reactions").select("id").eq("message_id",messageId).eq("user_id",user.id).eq("emoji",emoji).maybeSingle();if(existing.data?.id)await supabaseClient.from("rseen_chat_reactions").delete().eq("id",existing.data.id);else await supabaseClient.from("rseen_chat_reactions").insert({message_id:messageId,user_id:user.id,emoji});await loadMessages();}
     async function loadMessages(){
       if(!activeRoom||loading)return;loading=true;messages.textContent="Loading messages…";
       const result=await supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,created_at,is_deleted").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(100);
       messages.innerHTML="";
       if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
       if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
+      const reactionMap=await loadMessageReactions((result.data||[]).map(x=>x.id));
       for(const item of result.data||[]){
         const card=document.createElement("article");card.style.cssText="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px;max-width:100%";
         const meta=document.createElement("small");meta.style.color="#64748b";meta.textContent=(item.sender_id===user.id?"You":item.sender_id.slice(0,8))+" · "+item.sender_role+" · "+new Date(item.created_at).toLocaleString();
@@ -5615,6 +5669,18 @@ async function renderStudentNotificationsPanel() {
             else {media=document.createElement("a");media.href=signed.data.signedUrl;media.target="_blank";media.rel="noopener noreferrer";media.textContent="Open attachment: "+(item.attachment_name||"Learning material");}
             card.append(media);
           }else{const unavailable=document.createElement("small");unavailable.textContent="Attachment unavailable.";card.append(unavailable);}
+        }
+        if(!item.is_deleted){
+          const reactions=document.createElement("div");reactions.style.cssText="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px";
+          const grouped=new Map();(reactionMap.get(item.id)||[]).forEach(r=>grouped.set(r.emoji,(grouped.get(r.emoji)||0)+1));
+          emojiReactions.forEach(emoji=>{const b=document.createElement("button");b.type="button";b.className="btn btn-secondary";b.style.cssText="padding:4px 8px;font-size:12px";b.textContent=emoji+(grouped.has(emoji)?" "+grouped.get(emoji):"");b.onclick=()=>toggleReaction(item.id,emoji);reactions.append(b);});
+          card.append(reactions);
+          if(item.sender_id!==user.id){
+            const calls=document.createElement("div");calls.style.cssText="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap";
+            const voice=document.createElement("button");voice.type="button";voice.className="btn btn-secondary";voice.textContent="📞 Voice call";voice.onclick=()=>beginCall(item.sender_id,false);
+            const video=document.createElement("button");video.type="button";video.className="btn btn-secondary";video.textContent="📹 Video call";video.onclick=()=>beginCall(item.sender_id,true);
+            calls.append(voice,video);card.append(calls);
+          }
         }
         if(!item.is_deleted&&item.sender_id!==user.id){
           const report=document.createElement("button");report.type="button";report.className="btn btn-secondary";report.textContent="Report message";report.style.marginTop="8px";
