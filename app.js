@@ -3122,7 +3122,7 @@ function addPanelGuidance(panel) {
         const [profile,student,mine,elections]=await Promise.all([
           supabaseClient.from("profiles").select("full_name,account_status").eq("id",uid).maybeSingle(),
           supabaseClient.from("student_profiles").select("class_level,school_name").eq("user_id",uid).maybeSingle(),
-          supabaseClient.from("rseen_leadership_applications").select("id,election_id,position_id,status,admin_note,created_at,full_name,class_level,school_name,qualifications,campaign_slogan,biography,manifesto,photo_url").eq("student_id",uid).order("created_at",{ascending:false}),
+          supabaseClient.from("rseen_leadership_applications").select("id,election_id,position_id,status,admin_note,created_at,full_name,class_level,school_name,qualifications,campaign_slogan,biography,manifesto,photo_url,bank_name,account_name,account_number").eq("student_id",uid).order("created_at",{ascending:false}),
           supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status,description").in("status",["scheduled","open"]).order("election_year",{ascending:false})
         ]);
         if(profile.error||student.error||mine.error||elections.error){const p=document.createElement("p");p.textContent="Application information could not be loaded: "+(profile.error||student.error||mine.error||elections.error).message;body.append(p);return;}
