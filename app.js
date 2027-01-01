@@ -3776,12 +3776,11 @@ function addPanelGuidance(panel) {
   async function renderLeadershipIdentityPanel(){
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Issue official RSEEN identity cards to recognised, published non-EXCOS leaders. Enter the leader’s official Gmail address first; only that exact address can redeem the private one-time activation code and create an LPDC account."
+    intro.textContent="Issue official RSEEN identity cards to recognised, published non-EXCOS leaders. Select the leader and class details to generate the ID and private activation code. The leader will enter their own Gmail when activating the code in LPDC."
     const controls=document.createElement("section");controls.className="admin-record-card";
     const title=document.createElement("h3");title.textContent="Issue a Leadership ID";
     const select=document.createElement("select");select.style.width="100%";select.setAttribute("aria-label","Choose a published RSEEN leader");
     const blank=document.createElement("option");blank.value="";blank.textContent="Select a Leader or EXCOS member";select.append(blank);
-    const officialEmail=document.createElement("input");officialEmail.type="email";officialEmail.autocomplete="email";officialEmail.placeholder="Leader’s official Gmail address";officialEmail.required=true;officialEmail.style.cssText="width:100%;margin-top:10px;padding:12px;border:1px solid #cbd5d1;border-radius:9px";officialEmail.setAttribute("aria-label","Official leader email address");
     const classSelect=document.createElement("select");classSelect.style.cssText="width:100%;margin-top:10px";classSelect.setAttribute("aria-label","Select class for leadership identity card");
     const classBlank=document.createElement("option");classBlank.value="";classBlank.textContent="Select class / level";classSelect.append(classBlank);
     ["JSS 1","JSS 2","JSS 3","SSS 1","SSS 2","SSS 3"].forEach(level=>{const option=document.createElement("option");option.value=level;option.textContent=level;classSelect.append(option);});
@@ -3795,7 +3794,7 @@ function addPanelGuidance(panel) {
     const codeNote=document.createElement("p");codeNote.textContent="Give this code privately to the named leader. It expires after 90 days and can be used once. Do not publish it or place it inside the QR code.";
     const copy=document.createElement("button");copy.type="button";copy.className="btn btn-primary";copy.textContent="Copy 12-character code";copy.onclick=async()=>{const value=codeText.textContent.trim();try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);status.textContent="Activation code copied successfully. Deliver it privately to the named leader."; }else{const range=document.createRange();range.selectNodeContents(codeText);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);status.textContent="Code selected. Tap Copy from your phone menu to copy it.";}}catch(_){status.textContent="Tap and hold the highlighted code, then choose Copy."; }};
     codeBox.append(codeTitle,codeText,codeNote,copy);
-    controls.append(title,select,officialEmail,classSelect,departmentSelect,issue,codeBox,status,preview);
+    controls.append(title,select,classSelect,departmentSelect,issue,codeBox,status,preview);
     const listSection=document.createElement("section");listSection.className="admin-record-card";
     const listTitle=document.createElement("h3");listTitle.textContent="Issued Leadership IDs";
     const list=document.createElement("div");list.className="leadership-admin-list";
@@ -3837,18 +3836,17 @@ function addPanelGuidance(panel) {
     issue.onclick=async()=>{
       const leader=leaders.find(x=>x.id===select.value);
       if(!leader){status.textContent="Select a published, recognised non-EXCOS RSEEN leader. Official ID cards are not issued to EXCOS members.";return;}
-      if(!officialEmail.value.trim()||!/^\S+@\S+\.\S+$/.test(officialEmail.value.trim())){status.textContent="Enter the leader’s correct official Gmail or email address. This address will be required during LPDC activation.";officialEmail.focus();return;}
       if(!classSelect.value){status.textContent="Select the leader’s class / level (JSS 1–3 or SSS 1–3) before generating the ID.";classSelect.focus();return;}
       if(classSelect.value.startsWith("SSS")&&!departmentSelect.value){status.textContent="Select the SSS department before generating this ID.";departmentSelect.focus();return;}
       issue.disabled=true;codeBox.hidden=true;preview.removeAttribute("src");status.textContent="Creating the official identity record…";
       try{
-        const result=await supabaseClient.rpc("generate_rseen_leadership_identity",{p_leadership_profile_id:leader.id,p_official_email:officialEmail.value.trim().toLowerCase()});
+        const result=await supabaseClient.rpc("generate_rseen_leadership_identity",{p_leadership_profile_id:leader.id,p_official_email:null});
         if(result.error)throw result.error;
         const data={...result.data,avatar_url:leader.photo_url||null,class_level:classSelect.value,department:classSelect.value.startsWith('SSS')?departmentSelect.value:null};
         const blob=await buildRseenDownloadBlob("leader_id",data);
         const url=URL.createObjectURL(blob);preview.src=url;preview.onload=()=>URL.revokeObjectURL(url);
         const a=document.createElement("a");a.href=url;a.download="RSEEN-"+String(leader.full_name).replace(/[^a-z0-9]+/gi,"-")+"-Leadership-ID.png";document.body.append(a);a.click();a.remove();
-        if(data.activation_code){codeText.textContent=data.activation_code;codeBox.hidden=false;status.textContent="Leadership ID generated for "+data.official_email+". Privately give this code to the leader; activation is restricted to this exact email address.";}
+        if(data.activation_code){codeText.textContent=data.activation_code;codeBox.hidden=false;status.textContent="Leadership ID and activation code generated. Give the code privately to this leader. They will enter their own Gmail address when activating it in LPDC.";}
         else status.textContent="Leadership ID reissued. This leader already has a linked account, so no new activation code was created.";
         await loadIssued();
       }catch(error){status.textContent="Could not generate ID: "+(error.message||"Please try again.");}
