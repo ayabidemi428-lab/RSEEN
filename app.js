@@ -3102,6 +3102,7 @@ function addPanelGuidance(panel) {
       supabaseClient.from("rseen_election_candidates").select("id",{count:"exact",head:true})
     ]);
     [["Published elections",electionCount.count],["Approved candidates",candidateCount.count]].forEach(([label,value])=>{const tile=document.createElement("div");tile.style.cssText="padding:12px;border:1px solid var(--border-color,#ddd);border-radius:12px";const strong=document.createElement("strong");strong.style.display="block";strong.style.fontSize="1.4rem";strong.textContent=value==null?"—":String(value);const small=document.createElement("span");small.textContent=label;tile.append(strong,small);homeMetrics.append(tile);});
+    const reward=document.createElement("section");reward.className="leadership-admin-card";const rewardTitle=document.createElement("h3");rewardTitle.textContent="RSEEN Annual EXCOS Profit-Sharing Programme";const rewardText=document.createElement("p");rewardText.textContent="RSEEN intends to allocate 10% of its verified annual net profit to an EXCOS reward pool. Eligible elected EXCOS members will share the pool equally, with service-period adjustments under the official reward policy. The amount depends on RSEEN's actual financial performance; it is not a salary or guaranteed payment. The Founder will verify the annual accounts and approve any distribution. The remaining 90% of net profit stays with RSEEN.";reward.append(rewardTitle,rewardText);homeSummary.append(reward);
     const homeNotice=document.createElement("p");homeNotice.textContent="Remember: never share your login or ask another student to vote on your behalf. Report pressure, inducements or suspicious election activity to RSEEN support.";homeSummary.append(homeNotice);
     const tabs=document.createElement("div");tabs.className="leadership-tabs";tabs.style.display="flex";tabs.style.flexWrap="wrap";tabs.style.gap="8px";tabs.style.margin="12px 0";
     const body=document.createElement("div");panelContent.append(tabs,body);
@@ -3151,6 +3152,11 @@ function addPanelGuidance(panel) {
           const school=make("School (optional)","text");school.value=existing?.school_name||student.data.school_name||"";
           const quals=make("Qualifications or leadership experience","text");quals.value=existing?.qualifications||"";
           const slogan=make("Campaign slogan","text");slogan.value=existing?.campaign_slogan||"";
+          const bankHeading=document.createElement("h4");bankHeading.textContent="Private payment details";form.append(bankHeading);
+          const bankNote=document.createElement("small");bankNote.textContent="These details are visible only to authorised RSEEN administration. They will never appear on the public election board. They are collected for possible future EXCOS profit-sharing payments and do not guarantee a payment.";form.append(bankNote);
+          const bankName=make("Bank name","text",true);bankName.value=existing?.bank_name||"";bankName.autocomplete="off";
+          const accountName=make("Bank account name","text",true);accountName.value=existing?.account_name||"";accountName.autocomplete="off";
+          const accountNumber=make("Bank account number","text",true);accountNumber.value=existing?.account_number||"";accountNumber.inputMode="numeric";accountNumber.maxLength=20;accountNumber.pattern="[0-9]{10,20}";accountNumber.title="Enter 10 to 20 digits. Do not include spaces.";
           const bio=area("Short biography — tell us about yourself",true);bio.value=existing?.biography||"";
           const manifesto=area("Vision and manifesto — what will you do for RSEEN students?",true);manifesto.value=existing?.manifesto||"";
           const photoWrap=document.createElement("label");photoWrap.className="leadership-form-field";photoWrap.textContent="Profile photograph (JPG, PNG or WebP; maximum 5 MB)";const photo=document.createElement("input");photo.type="file";photo.accept="image/jpeg,image/png,image/webp";photoWrap.append(photo);form.append(photoWrap);
@@ -3175,7 +3181,7 @@ function addPanelGuidance(panel) {
                 if(upload.error)throw upload.error;
                 photo_url=supabaseClient.storage.from("rseen-leadership").getPublicUrl(upload.data.path).data.publicUrl;
               }
-              const payload={election_id:election.id,student_id:uid,position_id:select.value,full_name:name.value.trim(),class_level:level.value.trim(),school_name:school.value.trim()||null,qualifications:quals.value.trim()||null,campaign_slogan:slogan.value.trim()||null,photo_url,biography:bio.value.trim(),manifesto:manifesto.value.trim(),status:"pending",admin_note:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()};
+              const payload={election_id:election.id,student_id:uid,position_id:select.value,full_name:name.value.trim(),class_level:level.value.trim(),school_name:school.value.trim()||null,qualifications:quals.value.trim()||null,campaign_slogan:slogan.value.trim()||null,bank_name:bankName.value.trim(),account_name:accountName.value.trim(),account_number:accountNumber.value.trim(),photo_url,biography:bio.value.trim(),manifesto:manifesto.value.trim(),status:"pending",admin_note:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()};
               const saved=existing
                 ? await supabaseClient.from("rseen_leadership_applications").update(payload).eq("id",existing.id).eq("status","correction_required").select("id").single()
                 : await supabaseClient.from("rseen_leadership_applications").insert(payload).select("id").single();
@@ -3194,7 +3200,7 @@ function addPanelGuidance(panel) {
         return;
       }
       if(key==="campaigns"){
-        const h=document.createElement("h3");h.textContent="Campaign Centre";body.append(h);
+        const h=document.createElement("h3");h.textContent="Campaign Centre";body.append(h);const rewardNotice=document.createElement("p");rewardNotice.className="leadership-admin-card";rewardNotice.textContent="EXCOS reward programme: 10% of RSEEN's verified annual net profit is intended for equal sharing among eligible elected EXCOS members, adjusted for eligible service time under the official policy. This is conditional on actual profit and is not guaranteed income.";body.append(rewardNotice);
         const es=await supabaseClient.from("rseen_elections").select("id,title,election_year,status").neq("status","draft").order("election_year",{ascending:false});
         let campaignCount=0;
         for(const e of es.data||[]){
