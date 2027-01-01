@@ -13,4 +13,4 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-Sitemap: https://rseen-portal.pages.dev/sitemap.xml
+Sitemap: https://rseen-portal-1on.pages.dev/sitemap.xml
