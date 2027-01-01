@@ -3600,7 +3600,7 @@ function addPanelGuidance(panel) {
   async function renderLeadershipIdentityPanel(){
     panelContent.innerHTML="";
     const intro=document.createElement("p");
-    intro.textContent="Generate a premium RSEEN identity card for any published Leader or Student EXCOS member. Each card has its own public verification QR and a separate one-time account activation code.";
+    intro.textContent="Issue official RSEEN identity cards to recognised, published non-EXCOS leaders. Each new unlinked account receives a private one-time 12-character activation code. The code is shown only at issuance, so copy and securely deliver it to the named leader immediately."
     const controls=document.createElement("section");controls.className="admin-record-card";
     const title=document.createElement("h3");title.textContent="Issue a Leadership ID";
     const select=document.createElement("select");select.style.width="100%";select.setAttribute("aria-label","Choose a published RSEEN leader");
@@ -3613,12 +3613,12 @@ function addPanelGuidance(panel) {
     const preview=document.createElement("img");preview.alt="Leadership identity card preview";preview.style.cssText="display:block;width:100%;max-width:850px;height:auto;margin:16px auto;border-radius:16px;box-shadow:0 10px 30px rgba(7,70,43,.16)";
     const issue=document.createElement("button");issue.type="button";issue.className="btn btn-primary";issue.textContent="Generate Leadership ID & Activation Code";
     const codeBox=document.createElement("section");codeBox.className="admin-record-card";codeBox.hidden=true;
-    const codeTitle=document.createElement("h3");codeTitle.textContent="Private account activation code";
-    const codeText=document.createElement("p");codeText.style.cssText="font-size:1.35rem;font-weight:900;letter-spacing:2px;overflow-wrap:anywhere";
+    const codeTitle=document.createElement("h3");codeTitle.textContent="PRIVATE LEADER ACTIVATION CODE";
+    const codeText=document.createElement("p");codeText.style.cssText="font-size:1.65rem;font-weight:900;letter-spacing:3px;overflow-wrap:anywhere;padding:14px 18px;background:#eaf5ee;border:2px dashed #167044;border-radius:12px;color:#064b2e;text-align:center;user-select:all";codeText.setAttribute("aria-label","12-character private activation code");
     const codeNote=document.createElement("p");codeNote.textContent="Give this code privately to the named leader. It expires after 90 days and can be used once. Do not publish it or place it inside the QR code.";
-    const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy activation code";copy.onclick=async()=>{try{await navigator.clipboard.writeText(codeText.textContent);status.textContent="Activation code copied. Share it privately with the leader."; }catch(_){status.textContent="Select and copy the activation code manually."; }};
+    const copy=document.createElement("button");copy.type="button";copy.className="btn btn-primary";copy.textContent="Copy 12-character code";copy.onclick=async()=>{const value=codeText.textContent.trim();try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);status.textContent="Activation code copied successfully. Deliver it privately to the named leader."; }else{const range=document.createRange();range.selectNodeContents(codeText);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);status.textContent="Code selected. Tap Copy from your phone menu to copy it.";}}catch(_){status.textContent="Tap and hold the highlighted code, then choose Copy."; }};
     codeBox.append(codeTitle,codeText,codeNote,copy);
-    controls.append(title,select,classSelect,departmentSelect,issue,status,preview,codeBox);
+    controls.append(title,select,classSelect,departmentSelect,issue,codeBox,status,preview);
     const listSection=document.createElement("section");listSection.className="admin-record-card";
     const listTitle=document.createElement("h3");listTitle.textContent="Issued Leadership IDs";
     const list=document.createElement("div");list.className="leadership-admin-list";
@@ -3628,7 +3628,7 @@ function addPanelGuidance(panel) {
     async function load(){
       status.textContent="Loading published leaders…";
       const r=await supabaseClient.from("leadership_profiles").select("id,full_name,position_title,profile_category,photo_url").eq("is_published",true).order("display_order").order("full_name");
-      if(r.error)throw r.error;leaders=r.data||[];
+      if(r.error)throw r.error;leaders=(r.data||[]).filter(x=>String(x.profile_category||"").toLowerCase()!=="excos");
       select.innerHTML="";select.append(blank);
       leaders.forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+" — "+x.position_title+" ("+(x.profile_category==="excos"?"EXCOS":"Leader")+")";select.append(o);});
       status.textContent=leaders.length+" published leader(s) available.";
@@ -3659,7 +3659,7 @@ function addPanelGuidance(panel) {
     }
     issue.onclick=async()=>{
       const leader=leaders.find(x=>x.id===select.value);
-      if(!leader){status.textContent="Select a published Leader or EXCOS member first.";return;}
+      if(!leader){status.textContent="Select a published, recognised non-EXCOS RSEEN leader. Official ID cards are not issued to EXCOS members.";return;}
       if(!classSelect.value){status.textContent="Select the leader's class / level (JSS 1–3 or SSS 1–3) before generating the ID.";classSelect.focus();return;}
       if(classSelect.value.startsWith("SSS")&&!departmentSelect.value){status.textContent="Select the SSS department before generating this ID.";departmentSelect.focus();return;}
       issue.disabled=true;codeBox.hidden=true;preview.removeAttribute("src");status.textContent="Creating the official identity record…";
