@@ -88,21 +88,6 @@ async function verify(code,kindOverride){
    return;
  }
  if(!data?.valid){box.classList.add("invalid");box.innerHTML='<div class="status">NOT VERIFIED</div><p>'+esc(data?.message||"No active RSEEN identity or certificate matches this code.")+'</p>';return;}
- if(["id","leader","admin","founder"].includes(kind)){
-   const idToken=params.get("token")||code;
-   if(idToken){
-     try{
-       const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-id-login",{method:"POST",headers:{"Content-Type":"application/json","apikey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cXF2a3JiYndlZGF2bWFqZ3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MDM5MDEsImV4cCI6MjExNDE3OTkwMX0.1v3fizMcrVQbcwdkp0aCXf9G7u9kNf2liHz_EIMlSx8"},body:JSON.stringify({type:kind,token:idToken})});
-       const login=await response.json();
-       if(response.ok&&login.token_hash){
-         box.className="result valid";box.innerHTML='<div class="status">ID LOGIN APPROVED</div><p>Opening your secure RSEEN dashboard…</p>';
-         const signedIn=await client.auth.verifyOtp({token_hash:login.token_hash,type:"magiclink"});
-         if(signedIn.error)throw signedIn.error;
-         location.replace(login.redirect_to||(kind==="admin"||kind==="founder"?"/?portal=admin":"/?portal=student"));return;
-       }
-     }catch(loginError){console.warn("Optional RSEEN ID login was not completed:",loginError);}
-   }
- }
  box.classList.add("valid");
  let rows=[];
  if(kind==="leader"){
@@ -148,22 +133,32 @@ async function verify(code,kindOverride){
      '<div class="credential-bottom"><span>ISSUED: '+esc(issued)+'</span><span>VERIFY REF: '+esc(ref)+'</span></div></article>'+
      '<div class="pillars"><div class="pillar"><strong>LEADERSHIP</strong><span>Service</span></div><div class="pillar"><strong>EDUCATION</strong><span>Student development</span></div><div class="pillar"><strong>EXCELLENCE</strong><span>RSEEN values</span></div></div>'+
      rows.map(([k,v])=>'<div class="detail-row"><span class="label">'+esc(k)+':</span><span class="value">'+esc(v)+'</span></div>').join("")+
-     '<div style="margin-top:18px"><button type="button" id="leader-account-entry">ENTER MY RSEEN ACCOUNT</button></div><p class="sub" style="margin-top:10px">The QR verifies this individual identity. It does not sign anyone in.</p>';
-   document.getElementById("leader-account-entry").onclick=()=>{
-     if(data.account_status==="suspended"){
-       const notice=document.createElement("p");notice.className="sub";notice.textContent="This leadership account is currently suspended. Contact RSEEN administration for assistance.";box.append(notice);return;
-     }
-     if(data.account_status==="active"||data.account_status==="invited"){
-       location.href="/?portal=student";return;
-     }
-     const section=document.createElement("section");section.className="result";section.style.marginTop="14px";
-     section.innerHTML='<h2 style="font-size:20px">Activate your leadership account</h2><p class="sub">Enter the private one-time activation code supplied by RSEEN administration. Do not share it with anyone.</p><form id="leader-activation-form"><div class="form-field"><label for="leader-activation-code">Private activation code</label><input id="leader-activation-code" required maxlength="12" autocomplete="one-time-code"></div><div class="form-field"><label for="leader-email">Your Gmail address</label><input id="leader-email" type="email" required autocomplete="email"></div><div class="form-field"><label for="leader-class">Your academic class</label><select id="leader-class" required><option value="">Select class</option><option>JSS 1</option><option>JSS 2</option><option>JSS 3</option><option>SSS 1</option><option>SSS 2</option><option>SSS 3</option></select></div><div class="form-field" id="leader-department-wrap" hidden><label for="leader-department">Your SSS department</label><select id="leader-department"><option value="">Select department</option><option>Science</option><option>Arts</option><option>Commercial</option></select></div><div class="form-field"><label for="leader-country">Country of study</label><input id="leader-country" value="Nigeria" required></div><button type="submit" id="leader-activate-submit">Create my RSEEN account</button></form><p id="leader-activation-status" role="status" class="sub"></p>';
-     box.append(section);
-     const form=section.querySelector("#leader-activation-form"),submit=section.querySelector("#leader-activate-submit"),status=section.querySelector("#leader-activation-status"),leaderClass=section.querySelector("#leader-class"),departmentWrap=section.querySelector("#leader-department-wrap"),leaderDepartment=section.querySelector("#leader-department");
-     leaderClass.addEventListener("change",()=>{departmentWrap.hidden=!leaderClass.value.startsWith("SSS");if(departmentWrap.hidden)leaderDepartment.value="";});
-     form.onsubmit=async e=>{e.preventDefault();if(leaderClass.value.startsWith("SSS")&&!leaderDepartment.value){status.textContent="Select your SSS department to continue.";leaderDepartment.focus();return;}submit.disabled=true;status.textContent="Creating your secure RSEEN account and sending the invitation…";
-       try{const response=await fetch("https://mwqqvkrbbwedavmajgyx.supabase.co/functions/v1/rseen-leadership-account-activation",{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_MzvT25ngpj7oU-MybUO1bw_fGskjaR-"},body:JSON.stringify({activation_code:section.querySelector("#leader-activation-code").value,email:section.querySelector("#leader-email").value,class_level:leaderClass.value,department:leaderClass.value.startsWith("SSS")?leaderDepartment.value:null,nationality:section.querySelector("#leader-country").value,country_of_study:section.querySelector("#leader-country").value})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Account activation could not be completed.");status.textContent=result.message+" Your student ID is "+result.student_code+". After accepting the email invitation, set your login password and sign in.";submit.textContent="Invitation sent";}catch(error){status.textContent=error.message||"Please try again.";submit.disabled=false;}
-     };
+     '<div style="margin-top:18px"><button type="button" id="leader-generate-code">Generate Activation Code</button></div><p class="sub" style="margin-top:10px">This scan displays verified credentials only. Activation-code generation is restricted to an authorised RSEEN administrator.</p>';
+   const generateButton=document.getElementById("leader-generate-code");
+   generateButton.onclick=async()=>{
+     generateButton.disabled=true;
+     let status=document.getElementById("leader-code-status");
+     if(!status){status=document.createElement("p");status.id="leader-code-status";status.className="sub";box.append(status);}
+     status.textContent="Checking administrator permission…";
+     try{
+       const {data:sessionData}=await client.auth.getSession();
+       if(!sessionData?.session){status.textContent="Administrator sign-in is required. Please sign in to the RSEEN admin portal, then scan this ID again.";generateButton.disabled=false;return;}
+       const profileId=data.leadership_profile_id||data.profile_id;
+       if(!profileId)throw new Error("The verification record did not return the leader profile reference. Please generate the code from the admin Leadership ID panel.");
+       status.textContent="Generating a private one-time activation code…";
+       const issued=await client.rpc("generate_rseen_leadership_identity",{p_leadership_profile_id:profileId,p_official_email:null});
+       if(issued.error)throw issued.error;
+       if(!issued.data?.activation_code)throw new Error("No new code was returned. This ID may already be linked to an account.");
+       const code=document.createElement("strong");
+       code.textContent=issued.data.activation_code;
+       code.style.cssText="display:block;margin:12px 0;padding:14px;background:#e4f4e9;border:2px dashed #087448;border-radius:12px;color:#06452f;font-size:1.5rem;letter-spacing:4px;text-align:center;user-select:all";
+       const copy=document.createElement("button");copy.type="button";copy.textContent="Copy Activation Code";
+       copy.onclick=async()=>{try{await navigator.clipboard.writeText(issued.data.activation_code);status.textContent="Code copied. Give it privately to the named leader. It expires in 90 days and works once.";}catch(_){status.textContent="Select and copy the code manually. Give it privately to the named leader.";}};
+       status.textContent="Private code generated. Give it only to the named leader. It expires in 90 days and works once.";
+       box.append(code,copy);
+       generateButton.textContent="Generate New Code";
+     }catch(error){status.textContent="Could not generate code: "+(error.message||"Please try again.");}
+     finally{generateButton.disabled=false;}
    };
  }else if(kind==="admin"){
    const issued=data.issued_at?new Date(data.issued_at).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"—";
