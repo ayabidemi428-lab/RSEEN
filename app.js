@@ -1909,18 +1909,17 @@
       const authState = await supabaseClient.auth.getUser();
       const uid = authState.data?.user?.id;
       if (uid) {
-        const [appointed, identity] = await Promise.all([
-          supabaseClient.from("leadership_profiles").select("id").eq("student_user_id", uid).eq("appointment_status", "appointed").eq("is_published", true).limit(1),
-          supabaseClient.from("leadership_identity_cards").select("id,leadership_profile_id").eq("account_user_id", uid).eq("identity_status", "active").in("account_status", ["active","invited"])
+        // An active official leadership identity is the reliable account-level
+        // marker. Do not hide the menu because an optional profile lookup fails.
+        const [identity, appointed] = await Promise.all([
+          supabaseClient.from("leadership_identity_cards").select("id").eq("account_user_id", uid).eq("identity_status", "active").in("account_status", ["active","invited"]).limit(1),
+          supabaseClient.from("leadership_profiles").select("id").eq("student_user_id", uid).eq("appointment_status", "appointed").eq("is_published", true).limit(1)
         ]);
-        const profileIds = (identity.data || []).map(x => x.leadership_profile_id).filter(Boolean);
-        let cardAppointment = false;
-        if (profileIds.length) {
-          const linkedCards = await supabaseClient.from("leadership_profiles").select("id").in("id", profileIds).eq("appointment_status", "appointed").eq("is_published", true).limit(1);
-          cardAppointment = !!linkedCards.data?.length;
-        }
-        if (appointed.data?.length || cardAppointment) {
+        const hasLeadershipAccess = !!(identity.data?.length || appointed.data?.length);
+        if (hasLeadershipAccess) {
           visiblePanels = [...visiblePanels, ...currentPortal.panels.filter(panel => panel.id.startsWith("leader-"))];
+        } else if (identity.error || appointed.error) {
+          console.warn("RSEEN leadership menu access check failed:", identity.error || appointed.error);
         }
       }
     }
