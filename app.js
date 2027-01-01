@@ -3393,9 +3393,11 @@ function addPanelGuidance(panel) {
             if(upd.error){status.textContent="Candidate was created, but application status could not be updated: "+upd.error.message;approve.disabled=false;return;}
             status.textContent="Application approved and candidate added.";await loadApplications();
           };
+          const correction=document.createElement("button");correction.type="button";correction.className="btn btn-secondary";correction.textContent="Request corrections";
+          correction.onclick=async()=>{if(note.value.trim().length<5){status.textContent="Enter a clear correction request (at least 5 characters) before sending it to the student.";note.focus();return;}correction.disabled=true;const u=await supabaseClient.from("rseen_leadership_applications").update({status:"correction_required",admin_note:note.value.trim(),reviewed_by:(await supabaseClient.auth.getUser()).data.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending");status.textContent=u.error?"Could not request corrections: "+u.error.message:"Correction request sent to the student.";await loadApplications();};
           const reject=document.createElement("button");reject.type="button";reject.className="btn btn-secondary";reject.textContent="Reject application";
           reject.onclick=async()=>{if(!window.confirm("Reject this leadership application?"))return;reject.disabled=true;const u=await supabaseClient.from("rseen_leadership_applications").update({status:"rejected",admin_note:note.value.trim()||null,reviewed_by:(await supabaseClient.auth.getUser()).data.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending");status.textContent=u.error?"Could not reject application: "+u.error.message:"Application rejected.";await loadApplications();};
-          card.append(approve,reject);
+          card.append(approve,correction,reject);
         }else if(a.admin_note){const n=document.createElement("p");n.textContent="Admin note: "+a.admin_note;card.append(n);}
         applicationsArea.append(card);
       }
