@@ -3113,42 +3113,83 @@ function addPanelGuidance(panel) {
       if(key==="home"){body.append(homeSummary);const quick=document.createElement("p");quick.textContent="Use the sections above to apply for a position, explore approved candidates, vote during the official voting window, or review published election information.";body.append(quick);return;}
       if(key==="vote"){await renderStudentElectionsPanel(body);return;}
       if(key==="apply"){
-        const h=document.createElement("h3");h.textContent="Apply to serve RSEEN";body.append(h);
-        const elections=await supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status").in("status",["scheduled","open"]).order("election_year",{ascending:false});
-        if(elections.error){body.textContent="Could not load nomination opportunities: "+elections.error.message;return;}
-        const now=new Date();const openElections=(elections.data||[]).filter(e=>new Date(e.starts_at)>now);
-        const session=await supabaseClient.auth.getUser();const uid=session.data?.user?.id;
-        const [profile,student]=await Promise.all([
-          supabaseClient.from("profiles").select("full_name").eq("id",uid).maybeSingle(),
-          supabaseClient.from("student_profiles").select("class_level,school_name").eq("user_id",uid).maybeSingle()
+        const h=document.createElement("h3");h.textContent="Apply to Become a RSEEN Leader";body.append(h);
+        const intro=document.createElement("p");intro.textContent="Choose an available position and tell the Founder why you want to serve. Your application is private to RSEEN administration until it is approved. Approval makes you an election candidate; it does not automatically appoint you as a leader.";body.append(intro);
+        const auth=await supabaseClient.auth.getUser();const uid=auth.data?.user?.id;
+        if(!uid){body.append(Object.assign(document.createElement("p"),{textContent:"Please sign in with your student account to apply."}));return;}
+        const [profile,student,mine,elections]=await Promise.all([
+          supabaseClient.from("profiles").select("full_name,account_status").eq("id",uid).maybeSingle(),
+          supabaseClient.from("student_profiles").select("class_level,school_name").eq("user_id",uid).maybeSingle(),
+          supabaseClient.from("rseen_leadership_applications").select("id,election_id,position_id,status,admin_note,created_at,full_name,class_level,school_name,qualifications,campaign_slogan,biography,manifesto,photo_url").eq("student_id",uid).order("created_at",{ascending:false}),
+          supabaseClient.from("rseen_elections").select("id,title,election_year,starts_at,ends_at,status,description").eq("status","scheduled").order("election_year",{ascending:false})
         ]);
-        const mine=await supabaseClient.from("rseen_leadership_applications").select("id,election_id,position_id,status,admin_note,created_at").eq("student_id",uid).order("created_at",{ascending:false});
-        const mineByElection=new Map((mine.data||[]).map(a=>[a.election_id,a]));
-        if(!openElections.length){const p=document.createElement("p");p.textContent="There are no open nomination opportunities right now. The admin will publish the next election schedule here.";body.append(p);}
-        openElections.forEach(async election=>{
+        if(profile.error||student.error||mine.error||elections.error){const p=document.createElement("p");p.textContent="Application information could not be loaded: "+(profile.error||student.error||mine.error||elections.error).message;body.append(p);return;}
+        if(!student.data||profile.data?.account_status!=="active"){const p=document.createElement("p");p.textContent="An active RSEEN student account and completed student profile are required before applying.";body.append(p);return;}
+        const existingByElection=new Map((mine.data||[]).map(a=>[a.election_id,a]));
+        const now=new Date();
+        const opportunities=(elections.data||[]).filter(e=>new Date(e.starts_at)>now&&new Date(e.ends_at)>now);
+        if(!opportunities.length){const p=document.createElement("p");p.textContent="There are no open leadership application windows at the moment. Check again when the Founder publishes the next election schedule.";body.append(p);}
+        for(const election of opportunities){
           const card=document.createElement("section");card.className="leadership-admin-card";
           const title=document.createElement("h4");title.textContent=election.title+" · "+election.election_year;card.append(title);
-          const existing=mineByElection.get(election.id);
-          if(existing){const p=document.createElement("p");p.textContent="Your application status: "+existing.status.toUpperCase()+(existing.admin_note?" · Admin note: "+existing.admin_note:"");card.append(p);body.append(card);return;}
+          if(election.description){const desc=document.createElement("p");desc.textContent=election.description;card.append(desc);}
+          const existing=existingByElection.get(election.id);
+          if(existing&&existing.status!=="correction_required"){
+            const p=document.createElement("p");p.textContent="Application status: "+String(existing.status||"pending").replaceAll("_"," ").toUpperCase();card.append(p);
+            if(existing.admin_note){const note=document.createElement("p");note.textContent="Founder’s feedback: "+existing.admin_note;card.append(note);}
+            const date=document.createElement("small");date.textContent="Submitted "+new Date(existing.created_at).toLocaleString();card.append(date);body.append(card);continue;
+          }
           const pos=await supabaseClient.from("rseen_election_positions").select("id,position_title").eq("election_id",election.id).order("display_order");
-          if(pos.error){const p=document.createElement("p");p.textContent="Positions could not be loaded.";card.append(p);body.append(card);return;}
+          if(pos.error||!pos.data?.length){const p=document.createElement("p");p.textContent=pos.error?"Leadership positions could not be loaded.":"The Founder has not added positions to this election yet.";card.append(p);body.append(card);continue;}
           const form=document.createElement("form");form.className="leadership-admin-form";
-          const make=(label,type,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.required=required;wrap.append(input);form.append(wrap);return input;};
-          const area=(label,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("textarea");input.rows=3;input.required=required;wrap.append(input);form.append(wrap);return input;};
-          const positionWrap=document.createElement("label");positionWrap.className="leadership-form-field";positionWrap.textContent="Choose one position";const select=document.createElement("select");select.required=true;select.innerHTML='<option value="">Select a position</option>';(pos.data||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.position_title;select.append(o);});positionWrap.append(select);form.append(positionWrap);
-          const name=make("Full name","text",true);name.value=profile.data?.full_name||"";
-          const level=make("Class / level","text",true);level.value=student.data?.class_level||"";
-          const school=make("School (optional)","text");school.value=student.data?.school_name||"";
-          const quals=make("Qualifications or experience","text");
-          const slogan=make("Campaign slogan","text");
-          const photo=make("Portrait photo URL (optional)","url");
-          const bio=area("Short biography",true);const manifesto=area("Manifesto — what you plan to do for students",true);
-          const note=document.createElement("small");note.textContent="One application per student for each election. Your application must be approved by the RSEEN administrator before you become an official candidate.";form.append(note);
-          const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent="Submit application";form.append(submit);
-          form.onsubmit=async ev=>{ev.preventDefault();if(!select.value)return;submit.disabled=true;const result=await supabaseClient.from("rseen_leadership_applications").insert({election_id:election.id,student_id:uid,position_id:select.value,full_name:name.value.trim(),class_level:level.value.trim(),school_name:school.value.trim()||null,qualifications:quals.value.trim()||null,campaign_slogan:slogan.value.trim()||null,photo_url:photo.value.trim()||null,biography:bio.value.trim(),manifesto:manifesto.value.trim()});if(result.error){const msg=document.createElement("p");msg.textContent="Application not submitted: "+result.error.message;form.append(msg);submit.disabled=false;}else{const msg=document.createElement("p");msg.textContent="Application submitted. You can track its status here.";form.replaceWith(msg);}};
+          const make=(label,type,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("input");input.type=type;input.required=required;input.style.width="100%";wrap.append(input);form.append(wrap);return input;};
+          const area=(label,required=false)=>{const wrap=document.createElement("label");wrap.className="leadership-form-field";wrap.textContent=label;const input=document.createElement("textarea");input.rows=4;input.required=required;input.maxLength=4000;input.style.width="100%";wrap.append(input);form.append(wrap);return input;};
+          const positionWrap=document.createElement("label");positionWrap.className="leadership-form-field";positionWrap.textContent="Leadership position";const select=document.createElement("select");select.required=true;select.style.width="100%";select.innerHTML='<option value="">Choose one position</option>';pos.data.forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.position_title;select.append(o);});positionWrap.append(select);form.append(positionWrap);
+          const name=make("Full name","text",true);name.value=existing?.full_name||profile.data?.full_name||"";name.readOnly=true;
+          const level=make("Class / level","text",true);level.value=existing?.class_level||student.data.class_level||"";level.readOnly=true;
+          const school=make("School (optional)","text");school.value=existing?.school_name||student.data.school_name||"";
+          const quals=make("Qualifications or leadership experience","text");quals.value=existing?.qualifications||"";
+          const slogan=make("Campaign slogan","text");slogan.value=existing?.campaign_slogan||"";
+          const bio=area("Short biography — tell us about yourself",true);bio.value=existing?.biography||"";
+          const manifesto=area("Vision and manifesto — what will you do for RSEEN students?",true);manifesto.value=existing?.manifesto||"";
+          const photoWrap=document.createElement("label");photoWrap.className="leadership-form-field";photoWrap.textContent="Profile photograph (JPG, PNG or WebP; maximum 5 MB)";const photo=document.createElement("input");photo.type="file";photo.accept="image/jpeg,image/png,image/webp";photoWrap.append(photo);form.append(photoWrap);
+          if(existing?.photo_url){const old=document.createElement("p");old.textContent="A photograph is already attached. Choose another only if you want to replace it.";form.append(old);}
+          if(existing?.admin_note){const feedback=document.createElement("p");feedback.textContent="Founder’s correction request: "+existing.admin_note;feedback.style.color="#8a4b08";form.append(feedback);}
+          const note=document.createElement("small");note.textContent="Submit one application for this election. The Founder reviews applications and may approve, request corrections or reject them. Only approved applicants become official candidates.";form.append(note);
+          const feedback=document.createElement("p");feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");form.append(feedback);
+          const submit=document.createElement("button");submit.type="submit";submit.className="btn btn-primary";submit.textContent=existing?"Resubmit corrected application":"Submit leadership application";form.append(submit);
+          form.onsubmit=async ev=>{
+            ev.preventDefault();
+            if(!select.value){feedback.textContent="Choose a leadership position.";return;}
+            if(bio.value.trim().length<20||manifesto.value.trim().length<40){feedback.textContent="Please provide a biography of at least 20 characters and a manifesto of at least 40 characters.";return;}
+            const file=photo.files?.[0];
+            if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){feedback.textContent="Use a JPG, PNG or WebP image no larger than 5 MB.";return;}
+            submit.disabled=true;feedback.textContent="Submitting your application…";
+            try{
+              let photo_url=existing?.photo_url||null;
+              if(file){
+                const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+                const path="election-applications/"+uid+"/"+crypto.randomUUID()+"."+ext;
+                const upload=await supabaseClient.storage.from("rseen-leadership").upload(path,file,{upsert:false,contentType:file.type});
+                if(upload.error)throw upload.error;
+                photo_url=supabaseClient.storage.from("rseen-leadership").getPublicUrl(upload.data.path).data.publicUrl;
+              }
+              const payload={election_id:election.id,student_id:uid,position_id:select.value,full_name:name.value.trim(),class_level:level.value.trim(),school_name:school.value.trim()||null,qualifications:quals.value.trim()||null,campaign_slogan:slogan.value.trim()||null,photo_url,biography:bio.value.trim(),manifesto:manifesto.value.trim(),status:"pending",admin_note:null,reviewed_by:null,reviewed_at:null,updated_at:new Date().toISOString()};
+              const saved=existing
+                ? await supabaseClient.from("rseen_leadership_applications").update(payload).eq("id",existing.id).eq("status","correction_required").select("id").single()
+                : await supabaseClient.from("rseen_leadership_applications").insert(payload).select("id").single();
+              if(saved.error)throw saved.error;
+              feedback.textContent="Your application has been submitted successfully. You can track the Founder’s decision here.";
+              submit.textContent="Application submitted";form.querySelectorAll("input,textarea,select").forEach(el=>el.disabled=true);
+            }catch(error){feedback.textContent="Application was not submitted: "+(error.message||"Please try again.");submit.disabled=false;}
+          };
           card.append(form);body.append(card);
-        });
-        if(mine.error){const p=document.createElement("p");p.textContent="Your application history could not be loaded: "+mine.error.message;body.append(p);}
+        }
+        if(mine.data?.length){
+          const history=document.createElement("section");history.className="leadership-admin-card";const heading=document.createElement("h4");heading.textContent="Your application history";history.append(heading);
+          for(const a of mine.data){const p=document.createElement("p");const election=(elections.data||[]).find(e=>e.id===a.election_id);p.textContent=(election?.title||"RSEEN election")+" — "+String(a.status||"pending").replaceAll("_"," ").toUpperCase();history.append(p);if(a.admin_note){const n=document.createElement("small");n.textContent="Founder’s note: "+a.admin_note;history.append(n);}}
+          body.append(history);
+        }
         return;
       }
       if(key==="campaigns"){
