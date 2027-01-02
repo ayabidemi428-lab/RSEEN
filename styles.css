@@ -6380,3 +6380,98 @@ html{scroll-behavior:smooth}
 @media(max-width:360px){
  #dashboard-shell .rseen-overview-panel-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+
+/* RSEEN full-screen dashboard: remove the inner white frame and use the whole viewport. */
+#dashboard-shell{
+  position:fixed!important;inset:0!important;z-index:500!important;
+  display:flex!important;flex-direction:column!important;
+  width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;border:0!important;border-radius:0!important;
+  background:#edf5ef!important;box-shadow:none!important;
+}
+#dashboard-shell .dashboard-header{flex:0 0 56px!important;height:56px!important;min-height:56px!important}
+#dashboard-shell .dashboard-content{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;
+  overflow:hidden!important;background:#edf5ef!important;
+}
+#dashboard-shell .sidebar{
+  flex:0 0 auto!important;width:100%!important;max-width:none!important;
+  min-width:0!important;height:auto!important;max-height:112px!important;
+  overflow:hidden!important;border:0!important;border-bottom:1px solid #cfe1d4!important;
+  border-radius:0!important;background:#fff!important;box-shadow:0 3px 12px rgba(10,65,39,.08)!important;
+}
+#dashboard-shell .sidebar-nav{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  width:100%!important;min-height:48px!important;max-height:112px!important;
+  overflow-x:auto!important;overflow-y:hidden!important;padding:7px 12px!important;
+  gap:8px!important;background:#fff!important;
+}
+#dashboard-shell .main-content{
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;
+  height:auto!important;overflow-y:auto!important;overflow-x:hidden!important;
+  margin:0!important;padding:0!important;background:#edf5ef!important;
+}
+#dashboard-shell .content-header{display:none!important}
+#dashboard-shell .panel-content,#dashboard-shell #panel-content{
+  flex:1 0 auto!important;width:100%!important;max-width:none!important;min-width:0!important;
+  min-height:100%!important;height:auto!important;margin:0!important;padding:0!important;
+  overflow:visible!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+#dashboard-shell .dashboard-overview{
+  display:flex!important;flex-direction:column!important;gap:0!important;
+  width:100%!important;max-width:none!important;min-height:100%!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:#edf5ef!important;box-shadow:none!important;
+}
+#dashboard-shell .overview-hero{
+  width:100%!important;min-height:clamp(230px,35vh,390px)!important;
+  margin:0!important;padding:clamp(22px,4vw,48px)!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#dashboard-shell .overview-hero-copy{width:100%!important;max-width:100%!important}
+#dashboard-shell .rseen-overview-quick-access,
+#dashboard-shell .overview-quick-access{
+  width:100%!important;max-width:none!important;margin:0!important;padding:clamp(12px,2vw,22px)!important;
+  border:0!important;border-radius:0!important;background:#edf5ef!important;box-shadow:none!important;
+}
+#dashboard-shell .overview-stat-grid,
+#dashboard-shell .overview-lower-grid,
+#dashboard-shell .student-command-metrics{padding-left:clamp(12px,2vw,22px)!important;padding-right:clamp(12px,2vw,22px)!important}
+#dashboard-shell .dashboard-footer{display:none!important}
+
+/* Distinct, easy-to-scan colours for every top navigation item. */
+#dashboard-shell .rseen-nav-row .nav-item{
+  min-height:36px!important;padding:8px 12px!important;border:1px solid transparent!important;
+  border-radius:9px!important;color:#fff!important;font-weight:800!important;
+  box-shadow:0 2px 6px rgba(0,0,0,.08)!important;transition:filter .15s,transform .15s!important;
+}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+1) .nav-item{background:#1769aa!important;border-color:#125b95!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+2) .nav-item{background:#b85a19!important;border-color:#a64d14!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+3) .nav-item{background:#7650a8!important;border-color:#65418f!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+4) .nav-item{background:#168052!important;border-color:#116b43!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+5) .nav-item{background:#b23c65!important;border-color:#9b3156!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+6) .nav-item{background:#94700b!important;border-color:#80600a!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n+7) .nav-item{background:#167b89!important;border-color:#116a76!important}
+#dashboard-shell .rseen-nav-row:nth-of-type(8n) .nav-item{background:#596579!important;border-color:#465268!important}
+#dashboard-shell .rseen-nav-row .nav-item:hover{filter:brightness(1.12)!important;transform:translateY(-1px)!important}
+#dashboard-shell .rseen-nav-row .nav-item[aria-current="page"]{
+  background:#fff!important;color:#075b39!important;border:2px solid #075b39!important;
+  box-shadow:0 0 0 2px rgba(7,91,57,.12)!important;
+}
+#dashboard-shell .rseen-nav-favorite{color:#52665a!important;background:#f1f7f3!important}
+#dashboard-shell .rseen-nav-favorite:hover,#dashboard-shell .rseen-nav-favorite[aria-pressed="true"]{background:#dcefe2!important;color:#075b39!important}
+@media(max-width:760px){
+  #dashboard-shell .dashboard-header{flex-basis:52px!important;height:52px!important;min-height:52px!important;padding-inline:9px!important}
+  #dashboard-shell .sidebar{max-height:96px!important}
+  #dashboard-shell .sidebar-nav{min-height:42px!important;max-height:96px!important;padding:6px 8px!important;gap:6px!important}
+  #dashboard-shell .rseen-nav-row .nav-item{min-height:33px!important;padding:7px 9px!important;font-size:.68rem!important}
+  #dashboard-shell .main-content{padding:0!important}
+  #dashboard-shell .overview-hero{min-height:210px!important;padding:20px 15px!important}
+  #dashboard-shell .overview-hero h2{font-size:21px!important}
+  #dashboard-shell .rseen-overview-quick-access,#dashboard-shell .overview-quick-access{padding:10px!important}
+}
