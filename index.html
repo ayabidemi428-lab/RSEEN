@@ -231,7 +231,7 @@
 </footer>
 </section>
 </div>
-<script defer src="app.js?v=rseen-formal-cbt-v140"></script>
+<script defer src="app.js?v=rseen-formal-cbt-v141"></script>
 <script>
 (function(){if(!("serviceWorker" in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(refreshing)return;refreshing=true;window.location.reload();});async function check(){try{const registration=await navigator.serviceWorker.register("/service-worker.js",{scope:"/",updateViaCache:"none"});await registration.update();if(registration.waiting&&navigator.serviceWorker.controller)registration.waiting.postMessage({type:"SKIP_WAITING"});}catch(error){console.warn("RSEEN update check will retry:",error);}}window.addEventListener("load",check,{once:true});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check();});window.addEventListener("online",check);window.addEventListener("pageshow",check);window.addEventListener("focus",check);window.setInterval(check,15000);})();
 </script></body>
