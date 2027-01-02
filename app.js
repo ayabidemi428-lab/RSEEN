@@ -6762,36 +6762,45 @@ async function renderStudentNotificationsPanel() {
       if (installNotice) installNotice.hidden = true;
       if (installHelp) installHelp.hidden = true;
     };
+    const syncInstallUI = () => {
+      if (isInstalledApp()) {
+        deferredInstallPrompt = null;
+        hideInstallUI();
+      }
+    };
     const runInstallPrompt = async () => {
-      if (!deferredInstallPrompt) return;
+      syncInstallUI();
+      if (isInstalledApp() || !deferredInstallPrompt) return;
       const promptEvent = deferredInstallPrompt;
       deferredInstallPrompt = null;
       try {
         await promptEvent.prompt();
         const choice = await promptEvent.userChoice;
         if (choice?.outcome === "accepted") hideInstallUI();
-        else if (installNotice) installNotice.hidden = true;
       } catch (error) {
         console.warn("RSEEN installation prompt could not be opened:", error);
-        if (installNotice) installNotice.hidden = true;
       }
     };
-    // Only browsers that expose a real install prompt see this notification.
-    // Installed copies and browsers without install support never see a false prompt.
-    if (isInstalledApp()) hideInstallUI();
+    // Never interrupt visitors with an automatic install pop-up.
+    // Keep installation as an explicit user action, and hide it in installed mode.
+    hideInstallUI();
+    syncInstallUI();
+    window.addEventListener("pageshow", syncInstallUI);
+    window.addEventListener("focus", syncInstallUI);
+    document.addEventListener("visibilitychange", syncInstallUI);
+    window.matchMedia?.("(display-mode: standalone)").addEventListener?.("change", syncInstallUI);
     window.addEventListener("beforeinstallprompt", event => {
+      syncInstallUI();
       if (isInstalledApp()) return;
       event.preventDefault();
       deferredInstallPrompt = event;
       if (installSection) installSection.hidden = false;
-      if (installNotice) installNotice.hidden = false;
+      if (installNotice) installNotice.hidden = true;
       if (installHelp) installHelp.hidden = true;
     });
     installButton?.addEventListener("click", runInstallPrompt);
     installNoticeButton?.addEventListener("click", runInstallPrompt);
-    installNoticeClose?.addEventListener("click", () => {
-      if (installNotice) installNotice.hidden = true;
-    });
+    installNoticeClose?.addEventListener("click", hideInstallUI);
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
       hideInstallUI();
