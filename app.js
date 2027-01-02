@@ -180,6 +180,49 @@
   let studentPanelSyncBusy = false;
   let lastStudentPanelSync = 0;
   let activeAssessmentInProgress = false;
+  let panelNavigationHistory = [];
+  let panelBackNavigation = false;
+
+  function ensurePanelBackToolbar() {
+    if (!panelContent || !currentPortal) return;
+    const existing = panelContent.querySelector(":scope > .rseen-panel-navigation");
+    if (panelContent.dataset.panelId === "overview" || activeAssessmentInProgress) {
+      existing?.remove();
+      return;
+    }
+    if (existing) return;
+    const toolbar = document.createElement("nav");
+    toolbar.className = "rseen-panel-navigation";
+    toolbar.setAttribute("aria-label", "Panel navigation");
+    const back = document.createElement("button");
+    back.type = "button"; back.className = "rseen-panel-back";
+    back.textContent = "← Back";
+    back.addEventListener("click", async () => {
+      const previousId = panelNavigationHistory.pop();
+      const target = currentPortal.panels.find(item => item.id === previousId) || currentPortal.panels.find(item => item.id === "overview");
+      if (!target) return;
+      panelBackNavigation = true;
+      try { await selectPanel(target); } finally { panelBackNavigation = false; }
+    });
+    const overview = document.createElement("button");
+    overview.type = "button"; overview.className = "rseen-panel-home";
+    overview.textContent = "⌂ Back to Overview";
+    overview.addEventListener("click", async () => {
+      panelNavigationHistory = [];
+      const target = currentPortal.panels.find(item => item.id === "overview");
+      if (!target) return;
+      panelBackNavigation = true;
+      try { await selectPanel(target); } finally { panelBackNavigation = false; }
+    });
+    toolbar.append(back, overview);
+    panelContent.insertBefore(toolbar, panelContent.firstChild);
+  }
+
+  if (panelContent && "MutationObserver" in window) {
+    const panelNavigationObserver = new MutationObserver(() => ensurePanelBackToolbar());
+    panelNavigationObserver.observe(panelContent, { childList: true });
+  }
+
 
   function studentPanelHasUnsavedEdits() {
     if (!panelContent) return false;
@@ -2426,6 +2469,72 @@ function addPanelGuidance(panel) {
       guide.append(guideKicker,guideTitle,guideIntro,guideGrid,guideNote);
       root.appendChild(guide);
     }
+
+    // Quick access: expose every available dashboard panel directly from Overview.
+    const quickSection = document.createElement("section");
+    quickSection.className = "rseen-overview-quick-access";
+    const quickHeader = document.createElement("div");
+    quickHeader.className = "rseen-quick-access-heading";
+    const quickCopy = document.createElement("div");
+    const quickKicker = document.createElement("span");
+    quickKicker.className = "overview-section-kicker";
+    quickKicker.textContent = "QUICK WORKSPACE ACCESS";
+    const quickTitle = document.createElement("h3");
+    quickTitle.textContent = isAdmin ? "All administration panels" : "All student panels";
+    const quickDescription = document.createElement("p");
+    quickDescription.textContent = "Open any section directly from here. Use search to find a panel in seconds.";
+    quickCopy.append(quickKicker, quickTitle, quickDescription);
+    const quickCount = document.createElement("span");
+    quickCount.className = "rseen-quick-access-count";
+    quickHeader.append(quickCopy, quickCount);
+    const quickSearch = document.createElement("input");
+    quickSearch.type = "search";
+    quickSearch.className = "rseen-overview-panel-search";
+    quickSearch.placeholder = "Search all panels…";
+    quickSearch.setAttribute("aria-label", "Search all dashboard panels");
+    const quickGrid = document.createElement("div");
+    quickGrid.className = "rseen-overview-panel-grid";
+    const quickPanels = (currentPortal?.panels || []).filter(item =>
+      item.id !== "overview" && item.id !== "logout" &&
+      !(currentPortal === PORTALS.student && (STUDENT_HIDDEN_PANEL_IDS.has(item.id) || item.id.startsWith("leader-")))
+    );
+    const iconFor = item => {
+      const key = (item.id + " " + item.label).toLowerCase();
+      if (/exam|test|question|assessment|assignment/.test(key)) return "✎";
+      if (/result|score|performance|appeal|mark/.test(key)) return "↗";
+      if (/payment|subscription|receipt|finance/.test(key)) return "₦";
+      if (/student|leader|excos|staff|profile|identity|admin/.test(key)) return "♙";
+      if (/course|subject|learning|resource/.test(key)) return "▤";
+      if (/certificate|reward|gift|achievement|winner/.test(key)) return "★";
+      if (/chat|message|announcement|notification|support|help/.test(key)) return "✉";
+      if (/setting|security|account/.test(key)) return "⚙";
+      return "◈";
+    };
+    const quickRows = [];
+    quickPanels.forEach(item => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "rseen-overview-panel-card";
+      card.dataset.search = (item.label + " " + item.title + " " + item.id + " " + item.content).toLowerCase();
+      const icon = document.createElement("span"); icon.className = "rseen-overview-panel-icon"; icon.textContent = iconFor(item);
+      const copy = document.createElement("span"); copy.className = "rseen-overview-panel-copy";
+      const label = document.createElement("strong"); label.textContent = item.label;
+      const detail = document.createElement("small"); detail.textContent = item.content || "Open this workspace section.";
+      copy.append(label, detail);
+      const arrow = document.createElement("span"); arrow.className = "rseen-overview-panel-arrow"; arrow.textContent = "›";
+      card.append(icon, copy, arrow);
+      card.addEventListener("click", () => selectPanel(item));
+      quickGrid.append(card); quickRows.push(card);
+    });
+    quickCount.textContent = quickPanels.length + " panels";
+    quickSearch.addEventListener("input", () => {
+      const term = quickSearch.value.trim().toLowerCase();
+      let visible = 0;
+      quickRows.forEach(card => { card.hidden = !!term && !card.dataset.search.includes(term); if (!card.hidden) visible++; });
+      quickCount.textContent = visible + " of " + quickPanels.length + " panels";
+    });
+    quickSection.append(quickHeader, quickSearch, quickGrid);
+    root.appendChild(quickSection);
 
     const note = document.createElement("p");
     note.className = "overview-data-note";
@@ -5989,6 +6098,10 @@ async function renderStudentNotificationsPanel() {
   }
 
   async function selectPanel(panel) {
+    if (panel?.id && currentPortal && !panelBackNavigation) {
+      const currentId = panelContent?.dataset.panelId;
+      if (currentId && currentId !== panel.id) panelNavigationHistory.push(currentId);
+    }
     if (panel?.id && currentPortal) {
       try {
         const key="rseen.dashboard.nav."+(currentPortal===PORTALS.admin?"admin":"student");
