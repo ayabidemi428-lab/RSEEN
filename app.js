@@ -5805,6 +5805,7 @@ async function renderStudentNotificationsPanel() {
     const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
     panelContent.dataset.portal = portalKey;
     panelContent.dataset.panelId = panel.id;
+    if(panel.id!=="community-chat")panelContent.classList.remove("rseen-wa-fullscreen");
     panelContent.innerHTML = "";
     const auth = await supabaseClient.auth.getSession();
     const session = auth.data && auth.data.session;
