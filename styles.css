@@ -6302,6 +6302,9 @@ html{scroll-behavior:smooth}
 /* RSEEN overview quick access and consistent panel navigation */
 #dashboard-shell .rseen-overview-quick-access{margin:22px 0 18px;padding:22px;border:1px solid #dcebe1;border-radius:20px;background:linear-gradient(145deg,#f8fcf9,#fff);box-shadow:0 10px 28px rgba(7,80,48,.055)}
 #dashboard-shell .rseen-quick-access-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
+#dashboard-shell .rseen-quick-access-main-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#087a49,#075b39);color:#fff;font-size:1.55rem;font-weight:900;box-shadow:0 6px 14px rgba(7,91,57,.18)}
+#dashboard-shell .rseen-quick-access-heading>div{flex:1;min-width:0}
+@media(max-width:520px){#dashboard-shell .rseen-overview-quick-access{padding:15px}#dashboard-shell .rseen-quick-access-main-icon{flex-basis:40px;width:40px;height:40px;border-radius:12px;font-size:1.25rem}#dashboard-shell .rseen-quick-access-heading{gap:9px}}
 #dashboard-shell .rseen-quick-access-heading h3{margin:5px 0 4px;color:#075b39;font-size:1.22rem}
 #dashboard-shell .rseen-quick-access-heading p{margin:0;color:#64796c;font-size:.88rem;line-height:1.5}
 #dashboard-shell .rseen-quick-access-count{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#e8f5ec;color:#087a49;font-size:.75rem;font-weight:850}
