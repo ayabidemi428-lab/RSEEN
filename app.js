@@ -3068,8 +3068,9 @@ function addPanelGuidance(panel) {
         button.type="button";
         button.addEventListener("click",async event=>{
           event.preventDefault();
-          if(questionCards.length){showAttemptReview();return;}
-          await submitAssessment("manual",kind==="assignment");
+          // Students may submit at any point, with any number of unanswered questions.
+          // The server records unanswered items as blank and grades only submitted answers.
+          await submitAssessment("manual",true);
         });
         form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",kind==="assignment");}};
         if(timed){
