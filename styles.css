@@ -6496,3 +6496,13 @@ html{scroll-behavior:smooth}
   #dashboard-shell .sidebar{max-height:82px!important}
   #dashboard-shell .sidebar-nav{min-height:38px!important;max-height:82px!important}
 }
+
+
+/* Remove the navigation bands and let the active RSEEN panel fill the entire viewport. */
+html:has(#dashboard-shell:not([hidden])),body:has(#dashboard-shell:not([hidden])),body:has(#dashboard-shell:not([hidden])) #app{width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
+#dashboard-shell:not([hidden]){position:fixed!important;inset:0!important;z-index:9999!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#dashboard-shell:not([hidden])>.dashboard-header,#dashboard-shell:not([hidden])>.dashboard-content>.sidebar,#dashboard-shell:not([hidden])>.dashboard-footer,#dashboard-shell:not([hidden]) .sidebar-backdrop{display:none!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;flex:0 0 0!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:hidden!important}
+#dashboard-shell:not([hidden])>.dashboard-content{position:absolute!important;inset:0!important;display:block!important;width:100vw!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;overflow:auto!important}
+#dashboard-shell:not([hidden]) .main-content{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;overflow:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#dashboard-shell:not([hidden]) .content-header{display:none!important}
+#dashboard-shell:not([hidden]) #panel-content{width:100%!important;max-width:none!important;min-height:100%!important;margin:0!important;padding:clamp(10px,2vw,22px)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
