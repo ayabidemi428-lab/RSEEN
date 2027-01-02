@@ -3001,6 +3001,9 @@ function addPanelGuidance(panel) {
         };
         const submitAssessment=async(reason="manual",allowEmpty=false)=>{
           if(assessmentSubmissionInProgress)return;
+          // Ask for an explicit final confirmation only when the student manually submits.
+          // Timer expiry and administrator-ended submissions proceed automatically.
+          if(reason==="manual"&&!window.confirm("Are you sure you want to submit your answers?\n\nChoose OK to submit and return to your student dashboard, or Cancel to continue reviewing your answers."))return;
           if(!allowEmpty){
             const missing=answerFields.find(field=>!String(field.read()||"").trim());
             if(missing){status.textContent="Please answer every question before submitting.";return;}
@@ -3028,7 +3031,25 @@ function addPanelGuidance(panel) {
             closeFocusMode();
             const successMessage=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:saved.data?.already_submitted?"This activity was already submitted successfully. Your submission has been confirmed.":"Your answers have been submitted successfully.";
             status.textContent=successMessage;
-            try{await renderStudentAiContentPanel(panelId);}catch(refreshError){renderMessage(successMessage+" Your submission is recorded. Refresh this panel to view the updated result.");}
+            // After server confirmation, leave the exam screen and return the student
+            // to the dashboard. The score shown here comes only from the server result.
+            try{
+              const dashboardPanel=PORTALS.student.panels.find(item=>item.id==="overview");
+              if(dashboardPanel)await selectPanel(dashboardPanel);
+              const notice=document.createElement("section");
+              notice.className="admin-record-card rseen-assessment-submit-success";
+              const heading=document.createElement("h3");heading.textContent="Assessment submitted successfully";
+              const detail=document.createElement("p");
+              detail.textContent=saved.data?.auto_marked
+                ?"Your submission and score have been recorded. Score: "+saved.data.score+"/"+activity.max_score+"."
+                :saved.data?.already_submitted
+                  ?"This assessment was already submitted. Your recorded result is available in your dashboard."
+                  :"Your answers have been submitted and recorded. Your result will appear after marking is completed.";
+              notice.append(heading,detail);
+              panelContent?.prepend(notice);
+            }catch(refreshError){
+              renderMessage(successMessage+" Your submission is recorded. Open your student dashboard to continue.");
+            }
           }catch(error){
             // A local storage failure must not prevent the student from seeing the real server error
             // or retrying submission. Keep the current on-screen answers available for another attempt.
