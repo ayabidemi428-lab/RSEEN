@@ -167,7 +167,7 @@ body{background:#f4f8f5}
 
 /* True edge-to-edge WhatsApp-style chat experience */
 #dashboard.chat-mode .topbar{display:none!important}
-#dashboard.chat-mode .workspace{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;z-index:900!important;display:block!important}
+#dashboard.chat-mode .workspace{position:fixed!important;top:var(--lpdc-chat-viewport-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;width:100vw!important;height:var(--lpdc-chat-viewport-height,100dvh)!important;z-index:900!important;display:block!important;overscroll-behavior:none!important}
 #dashboard.chat-mode .sidebar,#dashboard.chat-mode .sidebar-backdrop{display:none!important}
 #dashboard.chat-mode .content{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important}
 #panelContent.chat-fullscreen{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:901!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;background:#efeae2!important}
@@ -177,8 +177,8 @@ body{background:#f4f8f5}
 #panelContent.chat-fullscreen .wa-title-wrap strong{font-size:.98rem;font-weight:750;color:#fff}
 #panelContent.chat-fullscreen .wa-title-wrap small{font-size:.72rem;color:#d8eee1;font-weight:450}
 #panelContent.chat-fullscreen .wa-feed{flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;padding:16px clamp(12px,4vw,54px)!important;border:0!important;border-radius:0!important;background-color:#efeae2!important;background-image:radial-gradient(#d8d2c8 .65px,transparent .65px)!important;background-size:14px 14px!important;overscroll-behavior:contain}
-#panelContent.chat-fullscreen .wa-composer{flex:0 0 auto!important;width:100%!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;padding:10px 12px calc(10px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
-#panelContent.chat-fullscreen .wa-composer textarea{flex:1 1 220px!important;min-width:0!important;min-height:46px!important;max-height:120px!important;border:1px solid #d3ddd4!important;border-radius:24px!important;padding:12px 16px!important;background:#fff!important}
+#panelContent.chat-fullscreen .wa-composer{flex:0 0 auto!important;width:100%!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;padding:10px 12px calc(10px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
+#panelContent.chat-fullscreen .wa-composer textarea{flex:1 1 auto!important;min-width:0!important;min-height:46px!important;max-height:120px!important;border:1px solid #d3ddd4!important;border-radius:24px!important;padding:12px 16px!important;background:#fff!important}
 #panelContent.chat-fullscreen .wa-composer button{min-height:42px!important;border-radius:22px!important}
 #panelContent.chat-fullscreen .wa-composer .secondary{background:#e3eee6!important;color:#075b39!important}
 #panelContent.chat-fullscreen .wa-bubble{max-width:min(82%,720px)!important;border-radius:13px!important;padding:10px 13px!important}
@@ -186,8 +186,8 @@ body{background:#f4f8f5}
 @media(max-width:600px){
  #panelContent.chat-fullscreen>h2{flex-basis:58px!important;height:58px!important;min-height:58px!important;padding:0 10px!important}
  #panelContent.chat-fullscreen .wa-feed{padding:10px 8px!important}
- #panelContent.chat-fullscreen .wa-composer{gap:6px!important;padding:7px 7px calc(8px + env(safe-area-inset-bottom))!important}
- #panelContent.chat-fullscreen .wa-composer textarea{flex-basis:100%!important;order:0}
+ #panelContent.chat-fullscreen .wa-composer{gap:5px!important;padding:7px 7px calc(8px + env(safe-area-inset-bottom))!important;flex-wrap:nowrap!important}
+ #panelContent.chat-fullscreen .wa-composer textarea{flex:1 1 auto!important;min-width:0!important;order:0}
  #panelContent.chat-fullscreen .wa-composer button{padding:9px 12px!important;font-size:.82rem!important}
  #panelContent.chat-fullscreen .wa-bubble{max-width:92%!important}
 }
@@ -291,8 +291,9 @@ async function openDashboard(){
 function addList(target,rows,mapper){if(!rows?.length){target.append(record("Nothing to display","There are no records available in this section yet."));return;}rows.forEach(row=>target.append(mapper(row)));}
 
 async function showCommunityChat(root){
+ if(!window.__lpdcChatViewportSync){window.__lpdcChatViewportSync=()=>{if(!$("dashboard")?.classList.contains("chat-mode"))return;const vv=window.visualViewport;document.documentElement.style.setProperty("--lpdc-chat-viewport-top",(vv?.offsetTop||0)+"px");document.documentElement.style.setProperty("--lpdc-chat-viewport-height",(vv?.height||window.innerHeight)+"px");};window.visualViewport?.addEventListener("resize",window.__lpdcChatViewportSync);window.visualViewport?.addEventListener("scroll",window.__lpdcChatViewportSync);window.addEventListener("resize",window.__lpdcChatViewportSync);}
  const heading=root.querySelector("h2");heading.textContent="RSEEN Leadership Community";
- root.classList.add("chat-fullscreen");$("dashboard").classList.add("chat-mode");
+ root.classList.add("chat-fullscreen");$("dashboard").classList.add("chat-mode");window.__lpdcChatViewportSync?.();
  const back=document.createElement("button");back.type="button";back.className="wa-back";back.setAttribute("aria-label","Back to leadership dashboard");back.textContent="‹";
  back.onclick=()=>showPanel("overview");
  const titleWrap=document.createElement("span");titleWrap.className="wa-title-wrap";titleWrap.innerHTML='<strong>RSEEN Community</strong><small>Leadership group · Official chat</small>';
@@ -300,7 +301,7 @@ async function showCommunityChat(root){
 
  const feed=document.createElement("div");feed.className="wa-feed";
  const composer=document.createElement("form");composer.className="wa-composer";composer.style.flexWrap="wrap";
- const input=document.createElement("textarea");input.rows=1;input.maxLength=4000;input.placeholder="Type a message…";input.setAttribute("aria-label","Text message");
+ const input=document.createElement("textarea");input.rows=1;input.addEventListener("focus",()=>{window.__lpdcChatViewportSync?.();setTimeout(()=>{feed.scrollTop=feed.scrollHeight;},80);});input.maxLength=4000;input.placeholder="Type a message…";input.setAttribute("aria-label","Text message");
  const file=document.createElement("input");file.type="file";file.accept="image/*,video/mp4,video/webm,video/quicktime,application/pdf,.docx,.pptx,.xlsx";file.hidden=true;
  const attach=document.createElement("button");attach.type="button";attach.className="secondary";attach.textContent="📎 Attach";
  attach.onclick=()=>file.click();
