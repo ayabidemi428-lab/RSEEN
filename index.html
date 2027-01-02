@@ -65,7 +65,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" href="/assets/rseen-academic-crest-2027.png?v=rseen-official-crest-20261231-v2">
 <link rel="apple-touch-icon" href="/assets/rseen-academic-crest-2027.png?v=rseen-official-crest-20261231-v2">
-<link rel="stylesheet" href="styles.css?v=rseen-linear-panel-menu-v159">
+<link rel="stylesheet" href="styles.css?v=rseen-side-menu-search-v160">
 <link rel="stylesheet" href="no-zoom.css?v=rseen-no-zoom-v57">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style id="rseen-home-v2-styles">
@@ -231,7 +231,7 @@
 </footer>
 </section>
 </div>
-<script defer src="app.js?v=rseen-linear-panel-menu-v159"></script>
+<script defer src="app.js?v=rseen-side-menu-search-v160"></script>
 <script>
 (function(){if(!("serviceWorker" in navigator))return;let refreshing=false;navigator.serviceWorker.addEventListener("controllerchange",function(){if(refreshing)return;refreshing=true;window.location.reload();});async function check(){try{const registration=await navigator.serviceWorker.register("/service-worker.js",{scope:"/",updateViaCache:"none"});await registration.update();if(registration.waiting&&navigator.serviceWorker.controller)registration.waiting.postMessage({type:"SKIP_WAITING"});}catch(error){console.warn("RSEEN update check will retry:",error);}}window.addEventListener("load",check,{once:true});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")check();});window.addEventListener("online",check);window.addEventListener("pageshow",check);window.addEventListener("focus",check);window.setInterval(check,15000);})();
 </script></body>
