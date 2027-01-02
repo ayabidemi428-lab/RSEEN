@@ -2492,6 +2492,15 @@ function addPanelGuidance(panel) {
     quickSearch.className = "rseen-overview-panel-search";
     quickSearch.placeholder = "Search all panels…";
     quickSearch.setAttribute("aria-label", "Search all dashboard panels");
+    const quickCategory = document.createElement("select");
+    quickCategory.className = "rseen-overview-panel-category";
+    quickCategory.setAttribute("aria-label", "Filter panels by category");
+    const categoryOptions = [
+      ["all","All categories"],["learning","Learning & subjects"],["assessment","Tests & examinations"],
+      ["results","Results & achievements"],["people","People & leadership"],["finance","Payments & finance"],
+      ["communication","Messages & support"],["account","Profile & settings"],["management","Platform management"]
+    ];
+    categoryOptions.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;quickCategory.append(option);});
     const quickGrid = document.createElement("div");
     quickGrid.className = "rseen-overview-panel-grid";
     const quickPanels = (currentPortal?.panels || []).filter(item =>
@@ -2510,11 +2519,23 @@ function addPanelGuidance(panel) {
       if (/setting|security|account/.test(key)) return "⚙";
       return "◈";
     };
+    const categoryFor = item => {
+      const key=(item.id+" "+item.label+" "+(item.title||"")).toLowerCase();
+      if(/exam|test|question|assessment|assignment|cbt/.test(key))return "assessment";
+      if(/result|score|performance|certificate|award|reward|achievement|winner|ranking/.test(key))return "results";
+      if(/student|leader|excos|staff|teacher|school|parent|identity|team/.test(key))return "people";
+      if(/payment|subscription|receipt|finance|bank|invoice/.test(key))return "finance";
+      if(/chat|message|announcement|notification|support|help|complaint|faq|community/.test(key))return "communication";
+      if(/profile|setting|security|account|logout|preference/.test(key))return "account";
+      if(/subject|course|lesson|learning|material|library|syllabus|resource/.test(key))return "learning";
+      return "management";
+    };
     const quickRows = [];
     quickPanels.forEach(item => {
       const card = document.createElement("button");
       card.type = "button";
       card.className = "rseen-overview-panel-card";
+      card.dataset.category = categoryFor(item);
       card.dataset.search = (item.label + " " + item.title + " " + item.id + " " + item.content).toLowerCase();
       const icon = document.createElement("span"); icon.className = "rseen-overview-panel-icon"; icon.textContent = iconFor(item);
       const copy = document.createElement("span"); copy.className = "rseen-overview-panel-copy";
@@ -2527,13 +2548,20 @@ function addPanelGuidance(panel) {
       quickGrid.append(card); quickRows.push(card);
     });
     quickCount.textContent = quickPanels.length + " panels";
-    quickSearch.addEventListener("input", () => {
+    const filterQuickPanels = () => {
       const term = quickSearch.value.trim().toLowerCase();
+      const category = quickCategory.value;
       let visible = 0;
-      quickRows.forEach(card => { card.hidden = !!term && !card.dataset.search.includes(term); if (!card.hidden) visible++; });
+      quickRows.forEach(card => {
+        const matches = (!term || card.dataset.search.includes(term)) && (category === "all" || card.dataset.category === category);
+        card.hidden = !matches;
+        if (matches) visible++;
+      });
       quickCount.textContent = visible + " of " + quickPanels.length + " panels";
-    });
-    quickSection.append(quickHeader, quickSearch, quickGrid);
+    };
+    quickSearch.addEventListener("input", filterQuickPanels);
+    quickCategory.addEventListener("change", filterQuickPanels);
+    quickSection.append(quickHeader, quickSearch, quickCategory, quickGrid);
     root.appendChild(quickSection);
 
     const note = document.createElement("p");
