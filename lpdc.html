@@ -177,9 +177,15 @@ body{background:#f4f8f5}
 #panelContent.chat-fullscreen .wa-title-wrap strong{font-size:.98rem;font-weight:750;color:#fff}
 #panelContent.chat-fullscreen .wa-title-wrap small{font-size:.72rem;color:#d8eee1;font-weight:450}
 #panelContent.chat-fullscreen .wa-feed{flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;width:100%!important;padding:16px clamp(12px,4vw,54px)!important;border:0!important;border-radius:0!important;background-color:#efeae2!important;background-image:radial-gradient(#d8d2c8 .65px,transparent .65px)!important;background-size:14px 14px!important;overscroll-behavior:contain}
-#panelContent.chat-fullscreen .wa-composer{flex:0 0 auto!important;width:100%!important;display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important;padding:10px 12px calc(10px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
-#panelContent.chat-fullscreen .wa-composer textarea{flex:1 1 auto!important;min-width:0!important;min-height:46px!important;max-height:120px!important;border:1px solid #d3ddd4!important;border-radius:24px!important;padding:12px 16px!important;background:#fff!important}
-#panelContent.chat-fullscreen .wa-composer button{min-height:42px!important;border-radius:22px!important}
+#panelContent.chat-fullscreen .wa-composer{flex:0 0 auto!important;width:100%!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
+#panelContent.chat-fullscreen .wa-composer .wa-input-shell{display:flex;align-items:flex-end;gap:8px;width:100%;padding:6px 8px;background:#fff;border:1px solid #d4ded6;border-radius:26px}
+#panelContent.chat-fullscreen .wa-composer textarea{flex:1 1 auto!important;min-width:0!important;min-height:28px!important;max-height:160px!important;resize:none!important;overflow-y:auto!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:18px!important;padding:8px 5px!important;background:transparent!important;line-height:1.45!important}
+#panelContent.chat-fullscreen .wa-composer button{min-height:38px!important;border-radius:22px!important}
+#panelContent.chat-fullscreen .wa-composer .wa-plus{flex:0 0 36px;width:36px;height:36px;padding:0!important;border:0!important;border-radius:50%!important;background:#e9f2ec!important;color:#075b39!important;font-size:25px!important;line-height:1}
+#panelContent.chat-fullscreen .wa-composer .wa-send{flex:0 0 38px;width:38px;height:38px;padding:0!important;border:0!important;border-radius:50%!important;font-size:18px!important}
+#panelContent.chat-fullscreen .wa-attach-menu{display:none;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;background:#fff;border:1px solid #dce7df;border-radius:16px;box-shadow:0 8px 24px #173d2818}
+#panelContent.chat-fullscreen .wa-attach-menu.open{display:flex}
+#panelContent.chat-fullscreen .wa-attach-menu input[type=file]{max-width:100%;font-size:12px}
 #panelContent.chat-fullscreen .wa-composer .secondary{background:#e3eee6!important;color:#075b39!important}
 #panelContent.chat-fullscreen .wa-bubble{max-width:min(82%,720px)!important;border-radius:13px!important;padding:10px 13px!important}
 #panelContent.chat-fullscreen .status{flex-basis:100%;margin:0!important;padding:0 8px!important}
@@ -300,18 +306,23 @@ async function showCommunityChat(root){
  heading.replaceChildren(back,titleWrap);
 
  const feed=document.createElement("div");feed.className="wa-feed";
- const composer=document.createElement("form");composer.className="wa-composer";composer.style.flexWrap="wrap";
+ const composer=document.createElement("form");composer.className="wa-composer";
  const input=document.createElement("textarea");input.rows=1;input.addEventListener("focus",()=>{window.__lpdcChatViewportSync?.();setTimeout(()=>{feed.scrollTop=feed.scrollHeight;},80);});input.maxLength=4000;input.placeholder="Type a message…";input.setAttribute("aria-label","Text message");
  const file=document.createElement("input");file.type="file";file.accept="image/*,video/mp4,video/webm,video/quicktime,application/pdf,.docx,.pptx,.xlsx";file.hidden=true;
- const attach=document.createElement("button");attach.type="button";attach.className="secondary";attach.textContent="📎 Attach";
+ const attach=document.createElement("button");attach.type="button";attach.className="secondary";attach.textContent="📎 Image / file";
  attach.onclick=()=>file.click();
  const gift=document.createElement("select");gift.setAttribute("aria-label","Choose a gift");gift.innerHTML='<option value="">🎁 Gift</option><option value="🎁|Gift">🎁 Gift</option><option value="🏆|Trophy">🏆 Trophy</option><option value="💐|Flowers">💐 Flowers</option><option value="🎂|Birthday cake">🎂 Birthday cake</option><option value="🌹|Rose">🌹 Rose</option><option value="💝|Heart gift">💝 Heart gift</option><option value="🎊|Celebration">🎊 Celebration</option>';
- const send=document.createElement("button");send.type="submit";send.className="primary";send.textContent="Send";
+ const send=document.createElement("button");send.type="submit";send.className="primary wa-send";send.textContent="➤";send.setAttribute("aria-label","Send message");
+ const plus=document.createElement("button");plus.type="button";plus.className="wa-plus";plus.textContent="+";plus.setAttribute("aria-label","Add image, file or gift");
+ const menu=document.createElement("div");menu.className="wa-attach-menu";menu.append(attach,gift,file);
+ plus.onclick=()=>{menu.classList.toggle("open");plus.setAttribute("aria-expanded",menu.classList.contains("open")?"true":"false");};
+ const inputShell=document.createElement("div");inputShell.className="wa-input-shell";inputShell.append(plus,input,send);
+ input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,160)+"px";});
  const statusLine=document.createElement("p");statusLine.className="status";statusLine.style.flexBasis="100%";
  const replyBar=document.createElement("div");replyBar.style.cssText="display:none;flex-basis:100%;padding:8px 12px;background:#eaf5ed;border-left:3px solid #087345;border-radius:8px;color:#24553a;font-size:.84rem";
  let replyTo=null;
  function clearReply(){replyTo=null;replyBar.style.display="none";replyBar.textContent="";}
- composer.append(replyBar,input,attach,gift,file,send,statusLine);root.append(feed,composer);
+ composer.append(replyBar,menu,inputShell,statusLine);root.append(feed,composer);
  let room=null,channel=null;
  async function render(){
   if(!room)return;
