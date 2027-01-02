@@ -5761,17 +5761,13 @@ async function renderStudentNotificationsPanel() {
       if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
       const senderIds=[...new Set((result.data||[]).map(x=>x.sender_id))];const senderNames=new Map(),senderAvatars=new Map();
       if(senderIds.length){
-        const [profiles,leaderCards,staffProfiles]=await Promise.all([
-          supabaseClient.from("profiles").select("id,full_name,avatar_url").in("id",senderIds),
-          supabaseClient.from("leadership_identity_cards").select("account_user_id,leadership_profiles!inner(full_name,photo_url)").in("account_user_id",senderIds).eq("identity_status","active").eq("account_status","active"),
-          supabaseClient.from("rseen_chat_staff").select("user_id,display_name").in("user_id",senderIds)
-        ]);
-        (profiles.data||[]).forEach(p=>{if(p.full_name)senderNames.set(p.id,p.full_name);if(p.avatar_url)senderAvatars.set(p.id,p.avatar_url);});
-        (leaderCards.data||[]).forEach(row=>{const leader=row.leadership_profiles;if(!leader)return;if(leader.full_name&&!senderNames.has(row.account_user_id))senderNames.set(row.account_user_id,leader.full_name);if(leader.photo_url&&!senderAvatars.has(row.account_user_id))senderAvatars.set(row.account_user_id,leader.photo_url);});
-        (staffProfiles.data||[]).forEach(p=>{if(p.display_name&&!senderNames.has(p.user_id))senderNames.set(p.user_id,p.display_name);});
+        // Read only the chat-safe identity directory. The profiles table is private
+        // to its owner, so querying it directly hides other members and causes "Member".
+        const directory=await supabaseClient.from("rseen_chat_member_directory").select("user_id,display_name,avatar_url").in("user_id",senderIds);
+        (directory.data||[]).forEach(p=>{if(p.display_name)senderNames.set(p.user_id,p.display_name);if(p.avatar_url)senderAvatars.set(p.user_id,p.avatar_url);});
       }
       if(user.user_metadata?.full_name){senderNames.set(user.id,senderNames.get(user.id)||user.user_metadata.full_name);}
-      const displayName=id=>senderNames.get(id)||"Member";
+      const displayName=id=>senderNames.get(id)||"Name unavailable";
       const messageById=new Map((result.data||[]).map(x=>[x.id,x]));
 
       for(const item of result.data||[]){
