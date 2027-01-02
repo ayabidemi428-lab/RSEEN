@@ -1889,6 +1889,14 @@
   async function buildNav() {
     if (!sidebarNav) return;
     sidebarNav.innerHTML = "";
+    const portalKey = currentPortal === PORTALS.admin ? "admin" : "student";
+    const storageKey = "rseen.dashboard.nav." + portalKey;
+    const readNavState = () => {
+      try { const value = JSON.parse(localStorage.getItem(storageKey) || "{}"); return { favorites: Array.isArray(value.favorites) ? value.favorites : [], recent: Array.isArray(value.recent) ? value.recent : [] }; }
+      catch (_) { return { favorites: [], recent: [] }; }
+    };
+    const navState = readNavState();
+    const saveNavState = () => { try { localStorage.setItem(storageKey, JSON.stringify(navState)); } catch (_) {} };
     const closeMenu = () => {
       document.getElementById("sidebar")?.classList.remove("is-open");
       const backdrop = document.getElementById("sidebar-backdrop");
@@ -1902,77 +1910,86 @@
       const authState = await supabaseClient.auth.getUser();
       const uid = authState.data?.user?.id;
       if (uid) {
-        // Only a fully linked, active leadership identity for a currently appointed
-        // and published leader may see the private LPDC entry point.
         const identity = await supabaseClient.from("leadership_identity_cards")
           .select("id,leadership_profiles!inner(id,appointment_status,is_published)")
-          .eq("account_user_id", uid)
-          .eq("identity_status", "active")
-          .eq("account_status", "active")
-          .eq("leadership_profiles.appointment_status", "appointed")
-          .eq("leadership_profiles.is_published", true)
-          .limit(1);
+          .eq("account_user_id", uid).eq("identity_status", "active").eq("account_status", "active")
+          .eq("leadership_profiles.appointment_status", "appointed").eq("leadership_profiles.is_published", true).limit(1);
         if (!identity.error && identity.data?.length) {
           visiblePanels = [...visiblePanels, ...currentPortal.panels.filter(panel => panel.id === "leader-lpdc" || panel.id.startsWith("leader-"))];
-        } else if (identity.error) {
-          console.warn("RSEEN private leadership menu access check failed:", identity.error);
-        }
+        } else if (identity.error) console.warn("RSEEN private leadership menu access check failed:", identity.error);
       }
     }
+    const panelById = new Map(visiblePanels.map(panel => [panel.id, panel]));
     const menuSearch = document.createElement("input");
-    menuSearch.type = "search";
-    menuSearch.className = "rseen-menu-search";
-    menuSearch.placeholder = "Search menu…";
-    menuSearch.setAttribute("aria-label", "Search dashboard menu");
-    menuSearch.autocomplete = "off";
+    menuSearch.type = "search"; menuSearch.className = "rseen-menu-search";
+    menuSearch.placeholder = "Search panels…"; menuSearch.setAttribute("aria-label", "Search dashboard panels"); menuSearch.autocomplete = "off";
     sidebarNav.appendChild(menuSearch);
-    const nameSearchWrap=document.createElement("div");
-    nameSearchWrap.className="rseen-sidebar-name-search";
-    const nameSearch=document.createElement("input");
-    nameSearch.type="search";
-    nameSearch.className="rseen-menu-search";
-    nameSearch.placeholder="Search student by full name…";
-    nameSearch.setAttribute("aria-label","Search student by full registered name");
-    nameSearch.autocomplete="off";
-    const nameSearchButton=document.createElement("button");
-    nameSearchButton.type="button";
-    nameSearchButton.className="btn btn-secondary";
-    nameSearchButton.textContent="Find student";
+    const nameSearchWrap=document.createElement("div"); nameSearchWrap.className="rseen-sidebar-name-search";
+    const nameSearch=document.createElement("input"); nameSearch.type="search"; nameSearch.className="rseen-menu-search";
+    nameSearch.placeholder="Search student by full name…"; nameSearch.setAttribute("aria-label","Search student by full registered name"); nameSearch.autocomplete="off";
+    const nameSearchButton=document.createElement("button"); nameSearchButton.type="button"; nameSearchButton.className="btn btn-secondary"; nameSearchButton.textContent="Find student";
     nameSearchButton.addEventListener("click",async()=>{
       const term=nameSearch.value.trim();
-      const target=currentPortal===PORTALS.admin
-        ? currentPortal.panels.find(panel=>panel.id==="monthly-performance")
-        : currentPortal.panels.find(panel=>panel.id==="general-results");
+      const target=currentPortal===PORTALS.admin ? currentPortal.panels.find(panel=>panel.id==="monthly-performance") : currentPortal.panels.find(panel=>panel.id==="general-results");
       if(!target)return;
       await selectPanel(target);
-      const field=currentPortal===PORTALS.admin
-        ? panelContent.querySelector(".rseen-monthly-performance-search")
-        : panelContent.querySelector(".rseen-universal-list-search");
+      const field=currentPortal===PORTALS.admin ? panelContent.querySelector(".rseen-monthly-performance-search") : panelContent.querySelector(".rseen-universal-list-search");
       if(field){field.value=term;field.dispatchEvent(new Event("input",{bubbles:true}));field.focus();}
     });
     nameSearch.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();nameSearchButton.click();}});
-    nameSearchWrap.append(nameSearch,nameSearchButton);
-    sidebarNav.appendChild(nameSearchWrap);
-    visiblePanels.forEach(panel => {
-      const btn = document.createElement("button");
-      btn.className = "nav-item";
-      btn.type = "button";
-      btn.textContent = panel.label;
-      btn.dataset.panelId = panel.id;
-      btn.setAttribute("aria-current","false");
-      btn.addEventListener("click", () => {
-        sidebarNav.querySelectorAll(".nav-item").forEach(item =>
-          item.setAttribute("aria-current", item.dataset.panelId === panel.id ? "page" : "false")
-        );
-        selectPanel(panel);
-        closeMenu();
+    nameSearchWrap.append(nameSearch,nameSearchButton); sidebarNav.appendChild(nameSearchWrap);
+
+    const allRows=[];
+    const makeRow = (panel, section) => {
+      const row=document.createElement("div"); row.className="rseen-nav-row";
+      const btn=document.createElement("button"); btn.className="nav-item"; btn.type="button"; btn.textContent=panel.label; btn.dataset.panelId=panel.id; btn.setAttribute("aria-current",panelContent?.dataset.panelId===panel.id?"page":"false");
+      btn.addEventListener("click",()=>{ selectPanel(panel); closeMenu(); });
+      const star=document.createElement("button"); star.type="button"; star.className="rseen-nav-favorite"; star.textContent=navState.favorites.includes(panel.id)?"★":"☆";
+      star.title=navState.favorites.includes(panel.id)?"Remove from favourites":"Add to favourites"; star.setAttribute("aria-label",star.title+" — "+panel.label); star.setAttribute("aria-pressed",String(navState.favorites.includes(panel.id)));
+      star.addEventListener("click",event=>{
+        event.stopPropagation();
+        const index=navState.favorites.indexOf(panel.id);
+        if(index>=0)navState.favorites.splice(index,1);else navState.favorites.unshift(panel.id);
+        saveNavState(); buildNav();
       });
-      sidebarNav.appendChild(btn);
-    });
-    menuSearch.addEventListener("input", () => {
-      const term = menuSearch.value.trim().toLocaleLowerCase();
-      sidebarNav.querySelectorAll(".nav-item").forEach(item => {
-        item.hidden = !!term && !item.textContent.toLocaleLowerCase().includes(term);
+      row.append(btn,star); section.appendChild(row); allRows.push({row,panel});
+      return row;
+    };
+    const makeSection=(title,panels,opts={})=>{
+      if(!panels.length)return null;
+      const section=document.createElement("section"); section.className="rseen-nav-section";
+      const heading=document.createElement("div"); heading.className="rseen-nav-section-title"; heading.textContent=title; section.appendChild(heading);
+      panels.forEach(panel=>makeRow(panel,section));
+      sidebarNav.appendChild(section); return section;
+    };
+    makeSection("★ Favourites",navState.favorites.map(id=>panelById.get(id)).filter(Boolean));
+    makeSection("Recently opened",navState.recent.map(id=>panelById.get(id)).filter(Boolean).slice(0,4));
+    const classify=panel=>{
+      const key=(panel.id+" "+panel.label+" "+(panel.title||"")).toLowerCase();
+      if(/overview|dashboard|home/.test(key))return "Dashboard";
+      if(/profile|account|setting|logout|security|preference/.test(key))return "Account";
+      if(/subject|course|lesson|learning|material|library|syllabus/.test(key))return "Learning Centre";
+      if(/exam|test|assessment|question|assignment|cbt/.test(key))return "Examinations & Assessment";
+      if(/result|mark|score|performance|appeal|grade|ranking/.test(key))return "Results & Performance";
+      if(/certificate|award|achievement|reward|scholarship|gist|winner/.test(key))return "Achievements";
+      if(/student|parent|school|staff|teacher|leader|excos|lpdc|team|permission/.test(key))return "People & Leadership";
+      if(/payment|finance|subscription|receipt|invoice|bank/.test(key))return "Payments & Finance";
+      if(/chat|message|announcement|notification|community|support|feedback|contact/.test(key))return "Communication";
+      if(/website|content|media|banner|page|publication/.test(key))return "Website Management";
+      return portalKey==="admin"?"Administration":"More Services";
+    };
+    const order=portalKey==="admin"
+      ? ["Dashboard","Student Management","Learning Centre","Examinations & Assessment","Results & Performance","Payments & Finance","People & Leadership","Communication","Website Management","Achievements","Administration","Account"]
+      : ["Dashboard","Learning Centre","Examinations & Assessment","Results & Performance","Achievements","Payments & Finance","People & Leadership","Communication","More Services","Account"];
+    const grouped=new Map();
+    visiblePanels.forEach(panel=>{const group=classify(panel);if(!grouped.has(group))grouped.set(group,[]);grouped.get(group).push(panel);});
+    order.forEach(group=>makeSection(group,grouped.get(group)||[]));
+    for(const [group,panels] of grouped)if(!order.includes(group))makeSection(group,panels);
+    menuSearch.addEventListener("input",()=>{
+      const term=menuSearch.value.trim().toLocaleLowerCase();
+      allRows.forEach(({row,panel})=>{row.hidden=!!term&&!((panel.label+" "+panel.title+" "+panel.id).toLocaleLowerCase().includes(term));});
+      sidebarNav.querySelectorAll(".rseen-nav-section").forEach(section=>{
+        const rows=[...section.querySelectorAll(".rseen-nav-row")]; section.hidden=rows.length>0&&!rows.some(row=>!row.hidden);
       });
     });
   }
@@ -5972,6 +5989,14 @@ async function renderStudentNotificationsPanel() {
   }
 
   async function selectPanel(panel) {
+    if (panel?.id && currentPortal) {
+      try {
+        const key="rseen.dashboard.nav."+(currentPortal===PORTALS.admin?"admin":"student");
+        const state=JSON.parse(localStorage.getItem(key)||"{}");
+        state.recent=[panel.id,...(Array.isArray(state.recent)?state.recent:[]).filter(id=>id!==panel.id)].slice(0,6);
+        localStorage.setItem(key,JSON.stringify(state));
+      } catch (_) {}
+    }
     if (currentPortal === PORTALS.student && panel && STUDENT_HIDDEN_PANEL_IDS.has(panel.id)) {
       renderMessage("This section is no longer part of the simplified student dashboard. Your existing academic records have been preserved.");
       return;
