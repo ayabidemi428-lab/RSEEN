@@ -2846,7 +2846,7 @@ function addPanelGuidance(panel) {
             const marks=document.createElement("span");marks.className="rseen-question-marks";marks.textContent=String(q.marks)+" mark"+(Number(q.marks)===1?"":"s");
             const questionMeta=document.createElement("div");questionMeta.className="rseen-question-meta";
             const flagButton=document.createElement("button");flagButton.type="button";flagButton.className="rseen-question-flag";flagButton.textContent="⚑ Flag for review";flagButton.setAttribute("aria-pressed","false");
-            flagButton.addEventListener("click",()=>{const flagged=flaggedQuestions.has(index);if(flagged)flaggedQuestions.delete(index);else flaggedQuestions.add(index);flagButton.classList.toggle("is-flagged",!flagged);flagButton.setAttribute("aria-pressed",String(!flagged));flagButton.textContent=flagged?"⚑ Flag for review":"⚑ Flagged for review";if(questionNavigator)renderQuestionStep(currentQuestionIndex);});
+            flagButton.addEventListener("click",()=>{const flagged=flaggedQuestions.has(index);if(flagged)flaggedQuestions.delete(index);else flaggedQuestions.add(index);flagButton.classList.toggle("is-flagged",!flagged);flagButton.setAttribute("aria-pressed",String(!flagged));flagButton.textContent=flagged?"⚑ Flag for review":"⚑ Flagged for review";if(questionNavigator)renderQuestionStep(currentQuestionIndex);saveDraft();});
             questionMeta.append(legend,marks,flagButton);
             group.append(questionMeta,prompt);
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
@@ -2863,6 +2863,7 @@ function addPanelGuidance(panel) {
                 button.addEventListener("click",()=>{
                   optionButtons.forEach(item=>{const selected=item===button;item.classList.toggle("is-selected",selected);item.setAttribute("aria-checked",String(selected));});
                   if(questionNavigator)renderQuestionStep(currentQuestionIndex);
+                  saveDraft();
                 });
                 optionButtons.push(button);optionList.append(button);
               });
