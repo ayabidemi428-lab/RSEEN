@@ -6534,3 +6534,45 @@ html:has(#dashboard-shell:not([hidden])),body:has(#dashboard-shell:not([hidden])
     flex:0 0 auto!important;font-size:.73rem!important;
   }
 }
+
+
+/* RSEEN professional green workspace sidebar */
+#dashboard-shell .sidebar{
+  width:292px;flex:0 0 292px;background:linear-gradient(180deg,#075b38 0%,#064a30 100%)!important;
+  color:#fff!important;border:0!important;box-shadow:8px 0 28px rgba(4,54,34,.10);
+}
+#dashboard-shell .sidebar-header{padding:22px 18px 18px;border-bottom:1px solid rgba(255,255,255,.16)!important}
+#dashboard-shell .sidebar-eyebrow{display:block;color:#bde8cd!important;font-size:.66rem;font-weight:800;letter-spacing:.15em;margin-bottom:5px}
+#dashboard-shell .sidebar-title{color:#fff!important;font-size:1.18rem;font-weight:850;letter-spacing:-.02em}
+#dashboard-shell .sidebar-close-btn{color:#fff!important;border:1px solid rgba(255,255,255,.24)!important;border-radius:9px;padding:5px 9px}
+#dashboard-shell .sidebar-nav{padding:14px 12px 20px;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+#dashboard-shell .rseen-menu-search{width:100%;min-height:42px;border:1px solid rgba(255,255,255,.24)!important;border-radius:11px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;padding:10px 12px!important;outline:none}
+#dashboard-shell .rseen-menu-search::placeholder{color:#d8eee1!important}
+#dashboard-shell .rseen-sidebar-name-search{display:flex;flex-direction:column;gap:7px}
+#dashboard-shell .rseen-nav-section{padding:2px 0 8px}
+#dashboard-shell .rseen-nav-section-title{padding:8px 10px 7px;color:#bde8cd!important;font-size:.64rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+#dashboard-shell .rseen-nav-row{display:flex;align-items:center;gap:4px;margin:2px 0}
+#dashboard-shell .nav-item{display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left;padding:10px 11px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#f4fff7!important;font-size:.84rem;font-weight:600;line-height:1.25;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+#dashboard-shell .nav-item:hover{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.12)!important;transform:translateX(2px)}
+#dashboard-shell .nav-item.is-active,#dashboard-shell .nav-item[aria-current="page"]{background:#fff!important;color:#075b38!important;border-color:#fff!important;font-weight:850;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#dashboard-shell .rseen-nav-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 29px;width:29px;height:29px;border-radius:8px;background:rgba(255,255,255,.13);color:#fff;font-size:1rem;font-weight:800}
+#dashboard-shell .nav-item.is-active .rseen-nav-icon,#dashboard-shell .nav-item[aria-current="page"] .rseen-nav-icon{background:#e5f5eb;color:#075b38}
+#dashboard-shell .rseen-nav-label{overflow:hidden;text-overflow:ellipsis}
+#dashboard-shell .rseen-nav-favorite{width:30px;height:34px;border:0!important;border-radius:8px;background:transparent!important;color:#ffe7a3!important;font-size:1.05rem}
+#dashboard-shell .rseen-nav-favorite:hover{background:rgba(255,255,255,.12)!important}
+#dashboard-shell .sidebar-footer{padding:15px 16px;background:rgba(0,0,0,.12)!important;border-top:1px solid rgba(255,255,255,.16)!important}
+#dashboard-shell .sidebar-notice{color:#d8eee1!important;font-size:.72rem;line-height:1.5}
+#dashboard-shell .sidebar-logout-btn{width:100%;border:1px solid rgba(255,255,255,.25)!important;background:rgba(255,255,255,.1)!important;color:#fff!important;border-radius:10px!important}
+#dashboard-shell .panels-btn{background:#075b38!important;color:#fff!important;border:0!important;border-radius:10px!important;padding:10px 14px!important;font-weight:800;box-shadow:0 3px 10px rgba(7,91,56,.16)}
+#dashboard-shell .panels-btn:hover{background:#064a30!important}
+#dashboard-shell .sidebar-backdrop{background:rgba(4,25,16,.58)!important;backdrop-filter:blur(2px)}
+@media(max-width:768px){
+ #dashboard-shell .sidebar{position:absolute;left:0;top:0;bottom:0;width:min(86vw,320px);max-width:320px;flex:0 0 min(86vw,320px);z-index:220;transform:translateX(-105%);transition:transform .25s ease;box-shadow:18px 0 44px rgba(0,0,0,.22)}
+ #dashboard-shell .sidebar.is-open{transform:translateX(0)}
+ #dashboard-shell .sidebar-nav{padding-bottom:26px}
+ #dashboard-shell .nav-item{min-height:43px;font-size:.86rem}
+}
+@media(min-width:769px){
+ #dashboard-shell .sidebar{position:relative;transform:none!important;min-height:0}
+ #dashboard-shell .sidebar-close-btn{display:none!important}
+}
