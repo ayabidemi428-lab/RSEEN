@@ -2801,7 +2801,7 @@ function addPanelGuidance(panel) {
       const questions=questionsByOffering.get(activity.subject_offering_id)||[];
       const expectedQuestions=kind==="examination"?40:kind==="test"?20:kind==="assignment"?2:0;
       if(questions.length){const questionHeading=document.createElement("strong");questionHeading.textContent="Questions ("+questions.length+")";card.append(questionHeading);}
-      if(kind==="examination"||kind==="test"){const duration=document.createElement("p");duration.textContent="Time limit: "+(kind==="examination"?30:12)+" minutes.";card.append(duration);}else if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
+      if(kind==="examination"||kind==="test"){const duration=document.createElement("p");duration.textContent="Time limit: "+(kind==="examination"?27:9)+" minutes.";card.append(duration);}else if(activity.duration_minutes){const duration=document.createElement("p");duration.textContent="Time limit: "+activity.duration_minutes+" minutes.";card.append(duration);}
       if(activity.due_at){const due=document.createElement("p");due.textContent="Deadline: "+new Date(activity.due_at).toLocaleString();card.append(due);}
       const prior=submitted.get(activity.id);
       if(prior){const state=document.createElement("p");state.textContent="Submission status: "+prior.status+(prior.score!==null?" · Mark: "+prior.score+"/"+activity.max_score:" · Awaiting marking");card.append(state);}
@@ -2811,7 +2811,7 @@ function addPanelGuidance(panel) {
       }else{
         const form=document.createElement("form");form.className="auth-form";
         const timed=kind==="examination"||kind==="test";
-        const limitMinutes=kind==="examination"?30:kind==="test"?12:0;
+        const limitMinutes=kind==="examination"?27:kind==="test"?9:0;
         form.hidden=true;
         if(timed){
           form.classList.add("rseen-secure-assessment");
@@ -2991,7 +2991,7 @@ function addPanelGuidance(panel) {
           focusOverlay=document.createElement("main");focusOverlay.id="rseen-assessment-focus-mode";focusOverlay.className="rseen-assessment-focus-mode";
           const top=document.createElement("header");top.className="rseen-focus-header";
           const brand=document.createElement("strong");brand.textContent="RSEEN · SECURE "+kind.toUpperCase();
-          const warning=document.createElement("span");warning.className="rseen-focus-warning";warning.textContent="Stay on this page · Leaving submits your saved answers.";
+          const warning=document.createElement("span");warning.className="rseen-focus-warning";warning.textContent="Stay focused · Leaving the exam may be recorded for administrator review.";
           focusHeaderTimer=document.createElement("div");focusHeaderTimer.className="rseen-focus-timer-slot";
           top.append(brand,warning,focusHeaderTimer);focusOverlay.append(top,card);
           document.body.append(focusOverlay);document.body.classList.add("rseen-assessment-focus-active");
@@ -3038,7 +3038,7 @@ function addPanelGuidance(panel) {
         form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",kind==="assignment");}};
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
-          startButton.textContent=kind==="examination"?"Start 30-minute examination":"Start 12-minute test";
+          startButton.textContent=kind==="examination"?"Start 27-minute examination":"Start 9-minute test";
           const timer=document.createElement("p");timer.className="assessment-countdown";timer.setAttribute("role","timer");
           startButton.addEventListener("click",async()=>{
             startButton.disabled=true;startButton.textContent="Starting securely…";
@@ -3054,11 +3054,11 @@ function addPanelGuidance(panel) {
               attemptExpiresAt=expiresAt;
               activeAssessmentInProgress=true;enterFocusMode();
               startButton.remove();form.hidden=false;(focusHeaderTimer||card).append(timer);
-              const logHidden=()=>{if(document.hidden){supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});submitAssessment("left-page",true);}};
+              const logHidden=()=>{if(document.hidden){supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_tab_hidden"});saveDraft();status.textContent="Your exam was switched away from. This incident has been recorded for administrator review. Your attempt remains open; return and continue before time expires.";}};
               const logBlur=()=>supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});
-              const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)submitAssessment("page-exit",true);};
-              const logPop=()=>{if(activeAssessmentInProgress){submitAssessment("browser-back",true);}};
-              const logFullscreenExit=()=>{if(activeAssessmentInProgress&&!document.fullscreenElement)submitAssessment("fullscreen-exit",true);};
+              const logExit=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress){saveDraft();}};
+              const logPop=()=>{if(activeAssessmentInProgress){status.textContent="Navigation away from the examination was detected and recorded. Your attempt remains open; return to the exam before time expires.";supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});saveDraft();}};
+              const logFullscreenExit=()=>{if(activeAssessmentInProgress&&!document.fullscreenElement){status.textContent="Fullscreen was exited. This incident has been recorded for administrator review. Your exam remains open.";supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});}};
               const retryWhenOnline=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)saveDraft();};
               document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);window.addEventListener("online",retryWhenOnline);
               stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);window.removeEventListener("online",retryWhenOnline);};
