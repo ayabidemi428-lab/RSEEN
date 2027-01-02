@@ -2519,6 +2519,13 @@ function addPanelGuidance(panel) {
     if(preselectedType) activity.value=preselectedType;
     const questionType=selectField("Question format",[["multiple_choice","Multiple choice"],["short_answer","Short answer"],["essay","Essay"]]);
     const question=field("Question text","textarea");
+    const imageWrap=document.createElement("div");imageWrap.className="form-field";
+    const imageLabel=document.createElement("label");imageLabel.textContent="Question image (optional)";
+    const imageInput=document.createElement("input");imageInput.type="file";imageInput.accept="image/jpeg,image/png,image/webp";imageInput.style.width="100%";
+    const imageHint=document.createElement("small");imageHint.textContent="Upload a JPG, PNG or WebP image (maximum 8 MB). It will appear with the question for students.";
+    const imagePreview=document.createElement("img");imagePreview.alt="Question image preview";imagePreview.hidden=true;imagePreview.style.cssText="display:none;max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-top:8px;";
+    imageInput.addEventListener("change",()=>{const file=imageInput.files?.[0];if(!file){imagePreview.removeAttribute("src");imagePreview.hidden=true;imagePreview.style.display="none";return;}if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024){imageInput.value="";imagePreview.removeAttribute("src");imagePreview.hidden=true;imagePreview.style.display="none";status.textContent="Choose a JPG, PNG or WebP image no larger than 8 MB.";return;}imagePreview.src=URL.createObjectURL(file);imagePreview.hidden=false;imagePreview.style.display="block";});
+    imageWrap.append(imageLabel,imageInput,imageHint,imagePreview);form.append(imageWrap);
     const optionFields=["Option A","Option B","Option C","Option D"].map(label=>field(label,"text",false));
     const answer=field("Correct answer / marking guide","textarea");
     const keywords=field("Accepted keywords (comma-separated; used for automatic assignment marking)","textarea",false);
@@ -2554,9 +2561,20 @@ function addPanelGuidance(panel) {
       const choices=questionType.value==="multiple_choice"?optionFields.map(x=>x.value.trim()):[];
       if(questionType.value==="multiple_choice"&&choices.some(x=>!x)){status.textContent="Enter all four multiple-choice options.";submit.disabled=false;return;}
       const {data:{session}}=await supabaseClient.auth.getSession();
+      let imageUrl=null;let uploadedImagePath=null;
+      const imageFile=imageInput.files?.[0];
+      if(imageFile){
+        status.textContent="Uploading question image…";
+        const extension=imageFile.type==="image/png"?"png":imageFile.type==="image/webp"?"webp":"jpg";
+        const filePath="question-images/"+sessionSelect.value+"/"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"."+extension;
+        const upload=await supabaseClient.storage.from("rseen-learning-resources").upload(filePath,imageFile,{contentType:imageFile.type,cacheControl:"31536000",upsert:false});
+        if(upload.error){status.textContent="Image upload failed: "+upload.error.message;submit.disabled=false;return;}
+        uploadedImagePath=upload.data.path;
+        imageUrl=supabaseClient.storage.from("rseen-learning-resources").getPublicUrl(uploadedImagePath).data.publicUrl;
+      }
       const saved=await supabaseClient.from("question_bank_items").insert({
         session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,activity_type:activity.value,
-        question_text:question.value.trim(),question_type:questionType.value,options:choices,
+        question_text:question.value.trim(),question_type:questionType.value,options:choices,image_url:imageUrl,
         answer_key:{
           answer:answer.value.trim(),
           ...(keywords.value.trim()?{keywords:keywords.value.split(/[,;\n]/).map(value=>value.trim()).filter(Boolean)}:{})
@@ -2564,9 +2582,9 @@ function addPanelGuidance(panel) {
         difficulty:difficulty.value,marks:Number(marks.value),is_approved:false,is_active:true,
         created_by:session?.user?.id||null
       });
-      if(saved.error){status.textContent="Question not saved: "+saved.error.message;submit.disabled=false;return;}
+      if(saved.error){if(uploadedImagePath)await supabaseClient.storage.from("rseen-learning-resources").remove([uploadedImagePath]);status.textContent="Question not saved: "+saved.error.message;submit.disabled=false;return;}
       status.textContent="Manual question saved as Pending Approval.";
-      question.value="";optionFields.forEach(x=>x.value="");answer.value="";keywords.value="";explanation.value="";
+      question.value="";optionFields.forEach(x=>x.value="");answer.value="";keywords.value="";explanation.value="";imageInput.value="";imagePreview.removeAttribute("src");imagePreview.hidden=true;imagePreview.style.display="none";
       submit.disabled=false;await loadManualQuestionQueue();
     });
     const queueTitle=document.createElement("h3");queueTitle.textContent="Manual questions — review and approval";panelContent.append(queueTitle);
@@ -2646,7 +2664,7 @@ function addPanelGuidance(panel) {
       cards.innerHTML="<p>Loading question bank…</p>";publishAll.disabled=true;
       if(!sessionSelect.value){cards.textContent="No monthly sessions are available.";summary.textContent="";return;}
       const [result,pendingCount]=await Promise.all([
-        applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000)),
+        applyFilters(supabaseClient.from("question_bank_items").select("id,question_text,image_url,activity_type,question_type,options,answer_key,explanation,difficulty,marks,is_approved,is_active,created_at,subject_offering_id,subject_offerings(class_level,department,subjects(name))").order("created_at",{ascending:false}).limit(1000)),
         applyFilters(supabaseClient.from("question_bank_items").select("id",{count:"exact",head:true}).eq("is_active",true).eq("is_approved",false))
       ]);
       if(result.error||pendingCount.error){cards.textContent="Could not load questions: "+(result.error?.message||pendingCount.error?.message);summary.textContent="Question-bank loading failed. Check your administrator connection and tap Refresh question bank.";publishAll.disabled=false;publishSelected.disabled=false;return;}
@@ -2663,6 +2681,7 @@ function addPanelGuidance(panel) {
         const title=document.createElement("strong");title.textContent=item.question_text;
         const meta=document.createElement("p");meta.textContent=subjectName+" · "+item.activity_type.toUpperCase()+" · "+item.question_type.replace(/_/g," ")+" · "+item.difficulty+" · "+item.marks+" mark(s) · "+(item.is_active?(item.is_approved?"Approved":"Pending approval"):"Inactive");
         card.append(title,meta);
+        if(item.image_url){const image=document.createElement("img");image.src=item.image_url;image.alt="Image attached to question";image.loading="lazy";image.style.cssText="display:block;max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin:10px 0;";card.append(image);}
         if(item.question_type==="multiple_choice"&&Array.isArray(item.options)){const list=document.createElement("ol");item.options.forEach((option,i)=>{const li=document.createElement("li");const optionLabel=option&&typeof option==="object"?(option.label||String.fromCharCode(65+i)):String.fromCharCode(65+i);const optionText=option&&typeof option==="object"?(option.text??option.value??""):option;li.textContent=optionLabel+". "+String(optionText);list.append(li);});card.append(list);}
         const answer=document.createElement("p");answer.textContent="Answer / marking guide: "+(item.answer_key?.answer||JSON.stringify(item.answer_key||{}));card.append(answer);
         if(item.explanation){const explanation=document.createElement("p");explanation.textContent="Explanation: "+item.explanation;card.append(explanation);}
@@ -2775,14 +2794,17 @@ function addPanelGuidance(panel) {
     }
     const activities=await supabaseClient.from("academic_activities").select("id,title,instructions,activity_type,max_score,duration_minutes,available_from,due_at,admin_ended_at,subject_offering_id,subject_offerings(subjects(name))").eq("session_id",active.data.id).eq("activity_type",kind).eq("is_published",true).in("subject_offering_id",activitySubjectIds).order("created_at");
     if(activities.error){renderMessage("Activities could not be loaded: "+activities.error.message);return;}
-    const [submissions,questionResult]=await Promise.all([
+    const [submissions,questionResult,imageResult]=await Promise.all([
       activities.data?.length?supabaseClient.from("activity_submissions").select("activity_id,status,score,submitted_at").eq("student_id",user.id).in("activity_id",activities.data.map(x=>x.id)):Promise.resolve({data:[],error:null}),
-      kind==="course"?Promise.resolve({data:[],error:null}):supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds})
+      kind==="course"?Promise.resolve({data:[],error:null}):supabaseClient.rpc("get_student_manual_assessment_questions",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds}),
+      kind==="course"?Promise.resolve({data:[],error:null}):supabaseClient.rpc("get_student_manual_assessment_question_images",{p_session_id:active.data.id,p_activity_type:kind,p_subject_offering_ids:activitySubjectIds})
     ]);
     if(submissions.error){renderMessage("Your submission status could not be loaded: "+submissions.error.message);return;}
     if(questionResult.error){renderMessage("Your approved assessment questions could not be loaded. Please contact the RSEEN administrator. "+questionResult.error.message);return;}
+    if(imageResult.error)console.warn("Question images could not be loaded:",imageResult.error.message);
     const submitted=new Map((submissions.data||[]).map(x=>[x.activity_id,x]));
-    const questionRows=questionResult.data||[];
+    const imageByQuestion=new Map((imageResult.data||[]).map(x=>[x.question_id,x.image_url]));
+    const questionRows=(questionResult.data||[]).map(q=>({...q,image_url:imageByQuestion.get(q.id)||null}));
     const questionsByOffering=new Map();
     questionRows.forEach(q=>{if(!questionsByOffering.has(q.subject_offering_id))questionsByOffering.set(q.subject_offering_id,[]);questionsByOffering.get(q.subject_offering_id).push(q);});
     const expectedForKind=kind==="examination"?40:kind==="test"?20:kind==="assignment"?2:0;
@@ -2849,6 +2871,7 @@ function addPanelGuidance(panel) {
             flagButton.addEventListener("click",()=>{const flagged=flaggedQuestions.has(index);if(flagged)flaggedQuestions.delete(index);else flaggedQuestions.add(index);flagButton.classList.toggle("is-flagged",!flagged);flagButton.setAttribute("aria-pressed",String(!flagged));flagButton.textContent=flagged?"⚑ Flag for review":"⚑ Flagged for review";if(questionNavigator)renderQuestionStep(currentQuestionIndex);saveDraft();});
             questionMeta.append(legend,marks,flagButton);
             group.append(questionMeta,prompt);
+            if(q.image_url){const questionImage=document.createElement("img");questionImage.src=q.image_url;questionImage.alt="Image for question "+(index+1);questionImage.loading="lazy";questionImage.style.cssText="display:block;width:auto;max-width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin:12px 0;background:#fff;";group.append(questionImage);}
             if(q.question_type==="multiple_choice"&&Array.isArray(q.options)&&q.options.length){
               const optionList=document.createElement("div");optionList.className="rseen-option-list";optionList.setAttribute("role","radiogroup");optionList.setAttribute("aria-label","Answer choices");
               const optionButtons=[];
