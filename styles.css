@@ -6632,3 +6632,9 @@ html:has(#dashboard-shell:not([hidden])),body:has(#dashboard-shell:not([hidden])
     background:rgba(4,25,16,.58)!important;backdrop-filter:blur(2px)!important;
   }
 }
+
+/* v159: one continuous straight vertical list of all dashboard panels. */
+#dashboard-shell .rseen-nav-all-panels{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important}
+#dashboard-shell .rseen-nav-all-panels .rseen-nav-row{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;min-height:44px!important;margin:2px 0!important}
+#dashboard-shell .rseen-nav-all-panels .nav-item{display:flex!important;flex:1 1 auto!important;width:auto!important;min-width:0!important;white-space:normal!important}
+#dashboard-shell .rseen-nav-all-panels .rseen-nav-favorite{flex:0 0 30px!important}
