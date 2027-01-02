@@ -5606,8 +5606,7 @@ async function renderStudentNotificationsPanel() {
     ]);
     let role=isAdmin?"admin":staffRes.data?.staff_role||(leaderRes.data?"leader":(studentRes.data?"student":null));
     if(!role){renderMessage("Your account is not authorised to join the RSEEN Learning Community.");return;}
-    const heading=document.createElement("h3");heading.textContent="RSEEN Learning Community";panelContent.append(heading);
-    const intro=document.createElement("p");intro.textContent="Ask questions, share explanations and learn respectfully. Never post passwords, phone numbers, home addresses or private information.";panelContent.append(intro);
+    
     if(isAdmin){
       const staffBox=document.createElement("section");staffBox.className="admin-record-card";
       const staffTitle=document.createElement("h4");staffTitle.textContent="Verify teachers and RSEEN leaders";
@@ -5630,21 +5629,12 @@ async function renderStudentNotificationsPanel() {
       else for(const report of reports.data){const row=document.createElement("article");row.style.cssText="padding:10px 0;border-top:1px solid #e2e8f0";const summary=document.createElement("p");summary.textContent="Reason: "+report.reason+" · "+new Date(report.created_at).toLocaleString();const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove reported message";remove.onclick=async()=>{remove.disabled=true;const x=await supabaseClient.from("rseen_chat_messages").update({is_deleted:true}).eq("id",report.message_id);if(x.error){summary.textContent="Could not remove message: "+x.error.message;remove.disabled=false;}else{await supabaseClient.from("rseen_chat_reports").update({status:"resolved"}).eq("id",report.id);summary.textContent="Message removed and report resolved.";remove.remove();}};const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="btn btn-secondary";dismiss.textContent="Dismiss report";dismiss.onclick=async()=>{const x=await supabaseClient.from("rseen_chat_reports").update({status:"dismissed"}).eq("id",report.id);if(x.error)summary.textContent="Could not update report: "+x.error.message;else row.remove();};row.append(summary,remove,dismiss);reportsList.append(row);}
     }
 
-    const shell=document.createElement("section");shell.className="admin-record-card rseen-wa-shell";shell.style.cssText="display:grid;gap:12px";
+    const shell=document.createElement("section");shell.className="admin-record-card rseen-wa-shell";
     const roomRow=document.createElement("div");roomRow.className="form-field rseen-wa-room";
-    const roomLabel=document.createElement("label");roomLabel.textContent="Choose a discussion room";
-    const roomSelect=document.createElement("select");roomSelect.setAttribute("aria-label","Discussion room");
-    roomRow.append(roomLabel,roomSelect);
-    const roomDescription=document.createElement("p");roomDescription.className="rseen-wa-description";roomDescription.style.color="#64748b";
-    const chatManage=document.createElement("div");chatManage.className="rseen-chat-manage";chatManage.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center";
-    const clearMine=document.createElement("button");clearMine.type="button";clearMine.className="btn btn-secondary";clearMine.textContent="Delete chat for me";clearMine.style.cssText="padding:8px 12px;border-radius:18px;font-size:12px";
-    const resetEveryone=document.createElement("button");resetEveryone.type="button";resetEveryone.className="btn btn-secondary";resetEveryone.textContent="Reset chat for everyone";resetEveryone.style.cssText="padding:8px 12px;border-radius:18px;font-size:12px;background:#fff1f0;color:#a4262c;border-color:#f3c5c3";resetEveryone.hidden=true;
-    const adminMembership=await supabaseClient.from("admin_memberships").select("role").eq("user_id",user.id).eq("is_active",true).maybeSingle();const canResetChat=isAdmin||!!adminMembership.data;
-    if(canResetChat)resetEveryone.hidden=false;
-    chatManage.append(clearMine,resetEveryone);
-    const chatSearch=document.createElement("input");chatSearch.type="search";chatSearch.className="rseen-chat-search";chatSearch.placeholder="Search messages in this chat…";chatSearch.setAttribute("aria-label","Search messages");
-    const applyChatSearch=()=>{const q=chatSearch.value.trim().toLocaleLowerCase();messages.querySelectorAll(".rseen-message-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});};chatSearch.addEventListener("input",applyChatSearch);
-    const messages=document.createElement("div");messages.className="rseen-wa-feed";messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
+    const roomName=document.createElement("strong");roomName.textContent="RSEEN Community";roomRow.append(roomName);
+    const chatSearch=document.createElement("input");chatSearch.type="search";chatSearch.className="rseen-chat-search";chatSearch.placeholder="Search messages…";chatSearch.hidden=true;chatSearch.setAttribute("aria-label","Search messages");
+    const applyChatSearch=()=>{const q=chatSearch.value.trim().toLocaleLowerCase();messages.querySelectorAll(".rseen-message-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});};
+    const messages=document.createElement("div");messages.className="rseen-wa-feed";messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:14px;background:#efeae2";
     const form=document.createElement("form");form.className="rseen-wa-composer";
     const composer=document.createElement("textarea");composer.rows=1;composer.addEventListener("focus",()=>{window.__rseenChatViewportSync?.();setTimeout(()=>{messages.scrollTop=messages.scrollHeight;},80);});composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
     
@@ -5659,7 +5649,7 @@ async function renderStudentNotificationsPanel() {
     const inputShell=document.createElement("div");inputShell.className="rseen-composer-shell";inputShell.append(plus,composer,send);
     const status=document.createElement("p");status.setAttribute("role","status");
     composer.addEventListener("input",()=>{composer.style.height="auto";composer.style.height=Math.min(composer.scrollHeight,160)+"px";});
-    form.append(replyBar,menu,inputShell,status);shell.append(roomRow,roomDescription,chatManage,chatSearch,messages,form);panelContent.append(shell);
+    form.append(replyBar,menu,inputShell,status);shell.append(roomRow,chatSearch,messages,form);panelContent.append(shell);
     let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
     const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
@@ -5725,10 +5715,7 @@ async function renderStudentNotificationsPanel() {
     }).subscribe();
     async function loadMessages(){
       if(!activeRoom||loading)return;loading=true;messages.textContent="Loading messages…";
-      const personalState=await supabaseClient.from("rseen_chat_user_room_state").select("cleared_before").eq("user_id",user.id).eq("room_id",activeRoom.id).maybeSingle();
-      let messageQuery=supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",activeRoom.id);
-      if(personalState.data?.cleared_before)messageQuery=messageQuery.gt("created_at",personalState.data.cleared_before);
-      const result=await messageQuery.order("created_at",{ascending:true}).limit(100);
+      const result=await supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(100);
       messages.innerHTML="";
       if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
       if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
@@ -5749,7 +5736,9 @@ async function renderStudentNotificationsPanel() {
           }else{const unavailable=document.createElement("small");unavailable.textContent="Attachment unavailable.";card.append(unavailable);}
         }
         if(!item.is_deleted){
-          const actions=document.createElement("div");actions.className="rseen-message-actions";const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="btn btn-secondary";replyButton.textContent="↩ Reply";replyButton.style.cssText="padding:6px 10px;font-size:12px";replyButton.onclick=()=>{replyTo=item.id;replyBar.style.display="block";replyBar.textContent="Replying to "+(senderNames.get(item.sender_id)||"RSEEN member")+": "+(item.message_text||item.attachment_name||"Gift").slice(0,110)+" · tap here to cancel";replyBar.onclick=clearReply;composer.focus();};actions.append(replyButton);if(item.message_text&&!item.is_deleted){const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy";copy.style.cssText="padding:6px 10px;font-size:12px";copy.onclick=async()=>{try{await navigator.clipboard.writeText(item.message_text);status.textContent="Message copied."; }catch(_){status.textContent="Copy is unavailable in this browser.";}};actions.append(copy);}card.append(actions);
+          const actions=document.createElement("div");actions.className="rseen-message-actions";
+          if(item.sender_id===user.id){const del=document.createElement("button");del.type="button";del.className="btn btn-secondary rseen-delete-message";del.textContent="Delete";del.hidden=true;card.addEventListener("click",()=>{del.hidden=!del.hidden;});card.addEventListener("contextmenu",e=>{e.preventDefault();del.hidden=false;});let hold;card.addEventListener("touchstart",()=>{hold=setTimeout(()=>{del.hidden=false;},450);},{passive:true});card.addEventListener("touchend",()=>clearTimeout(hold));del.onclick=async e=>{e.stopPropagation();if(!confirm("Delete this message for everyone?"))return;del.disabled=true;const x=await supabaseClient.from("rseen_chat_messages").update({is_deleted:true}).eq("id",item.id).eq("sender_id",user.id).eq("is_deleted",false).select("id");if(x.error||!x.data?.length){status.textContent="Could not delete message: "+(x.error?.message||"Only your own message can be deleted.");del.disabled=false;return;}await loadMessages();};actions.append(del);}
+          const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="btn btn-secondary";replyButton.textContent="↩ Reply";replyButton.style.cssText="padding:6px 10px;font-size:12px";replyButton.onclick=()=>{replyTo=item.id;replyBar.style.display="block";replyBar.textContent="Replying to "+(senderNames.get(item.sender_id)||"RSEEN member")+": "+(item.message_text||item.attachment_name||"Gift").slice(0,110)+" · tap here to cancel";replyBar.onclick=clearReply;composer.focus();};actions.append(replyButton);if(item.message_text&&!item.is_deleted){const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy";copy.style.cssText="padding:6px 10px;font-size:12px";copy.onclick=async()=>{try{await navigator.clipboard.writeText(item.message_text);status.textContent="Message copied."; }catch(_){status.textContent="Copy is unavailable in this browser.";}};actions.append(copy);}card.append(actions);
           if(item.sender_id!==user.id){
             const calls=document.createElement("div");calls.style.cssText="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap";
             const voice=document.createElement("button");voice.type="button";voice.className="btn btn-secondary";voice.textContent="Voice call";voice.onclick=()=>beginCall(item.sender_id,false);
@@ -5771,14 +5760,12 @@ async function renderStudentNotificationsPanel() {
     (rooms.data||[]).forEach(room=>{const opt=document.createElement("option");opt.value=room.id;opt.textContent=room.room_name;roomSelect.append(opt);});
     if(!rooms.data?.length){renderMessage("No discussion rooms are available yet.");cleanup();return;}
     async function changeRoom(){
-      activeRoom=rooms.data.find(x=>x.id===roomSelect.value);roomDescription.textContent=activeRoom?.description||"";
+      activeRoom=rooms.data[0];
       if(subscription){await supabaseClient.removeChannel(subscription);subscription=null;}
       await loadMessages();
-      subscription=supabaseClient.channel("rseen-chat-"+activeRoom.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+activeRoom.id},payload=>{if(payload.new.sender_id!==user.id)loadMessages();}).subscribe();
+      subscription=supabaseClient.channel("rseen-chat-"+activeRoom.id).on("postgres_changes",{event:"*",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+activeRoom.id},()=>loadMessages()).subscribe();
     }
-    clearMine.onclick=async()=>{if(!activeRoom||!window.confirm("Delete this chat from your account only? Other members will still see all messages."))return;clearMine.disabled=true;try{const saved=await supabaseClient.from("rseen_chat_user_room_state").upsert({user_id:user.id,room_id:activeRoom.id,cleared_before:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id,room_id"});if(saved.error)throw saved.error;status.textContent="This chat was cleared from your account. Other members are not affected.";await loadMessages();}catch(e){status.textContent="Could not delete your chat: "+e.message;}finally{clearMine.disabled=false;}};
-    resetEveryone.onclick=async()=>{if(!canResetChat||!activeRoom)return;const roomName=activeRoom.room_name||"this chat";if(!window.confirm("ADMIN ACTION: Permanently delete every message in "+roomName+" for ALL members? This cannot be undone."))return;const typed=window.prompt("Type RESET to confirm wiping this chat for everyone.");if(typed!=="RESET")return;resetEveryone.disabled=true;try{const wiped=await supabaseClient.from("rseen_chat_messages").delete().eq("room_id",activeRoom.id);if(wiped.error)throw wiped.error;status.textContent="The chat was reset. All messages have been removed for every member.";await loadMessages();}catch(e){status.textContent="Chat reset failed: "+e.message;}finally{resetEveryone.disabled=false;}};
-    roomSelect.onchange=changeRoom;roomSelect.value=rooms.data[0].id;await changeRoom();
+    await changeRoom();
     form.onsubmit=async e=>{
       e.preventDefault();if(!activeRoom)return;
       const textValue=composer.value.trim();const selected=voiceBlob?new File([voiceBlob],"voice-note-"+Date.now()+".webm",{type:voiceBlob.type}):(attach.files?.[0]||null);const selectedGift=giftSelect.value;
