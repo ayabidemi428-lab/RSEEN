@@ -115,7 +115,7 @@ const URL="https://mwqqvkrbbwedavmajgyx.supabase.co";
 const KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cXF2a3JiYndlZGF2bWFqZ3l4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MDM5MDEsImV4cCI6MjExNDE3OTkwMX0.1v3fizMcrVQbcwdkp0aCXf9G7u9kNf2liHz_EIMlSx8";
 const db=window.supabase.createClient(URL,KEY,{auth:{storageKey:"rseen-lpdc-auth-v1",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-let leader=null,user=null;
+let leader=null,user=null,activeRealtimeChannel=null;
 const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(message,ok=false){$("authStatus").textContent=message;$("authStatus").className="status"+(ok?" ok":"");}
 function authMode(mode){
@@ -179,10 +179,12 @@ async function showCommunityChat(root){
  if(q.error||!q.data){statusLine.textContent="Community chat is unavailable: "+(q.error?.message||"General room not found.");return;}
  room=q.data;
  channel=db.channel("lpdc-text-chat-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+room.id},render).subscribe();
+ activeRealtimeChannel=channel;
  window.addEventListener("pagehide",()=>{if(channel)db.removeChannel(channel);},{once:true});
  await render();
 }
 async function showPanel(name){
+ if(activeRealtimeChannel){db.removeChannel(activeRealtimeChannel);activeRealtimeChannel=null;}
  document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));
  const root=$("panelContent");root.innerHTML="";const h=document.createElement("h2");root.append(h);
  const addText=(title,body)=>root.append(record(title,body));
@@ -228,6 +230,32 @@ async function showPanel(name){
   const r=await db.rpc("get_lpdc_active_leader_directory");
   if(r.error)throw r.error;
   return r.data||[];
+ }
+ async function showOnlineMembers(root){
+  root.querySelector("h2").textContent="Online Leadership Members";
+  root.append(record("Live presence","This panel shows appointed leaders who are currently connected to LPDC with this panel open. It updates as members join or leave."));
+  const statusLine=document.createElement("p");statusLine.className="muted";statusLine.textContent="Connecting to live presence…";root.append(statusLine);
+  const list=document.createElement("div");root.append(list);
+  let directory=[];
+  try{directory=await getLPDCDirectory();}catch(e){statusLine.textContent="Unable to load leadership directory: "+e.message;return;}
+  const byId=new Map(directory.map(x=>[x.account_user_id,x]));
+  const channel=db.channel("lpdc-online-members",{config:{presence:{key:user.id}}});
+  activeRealtimeChannel=channel;
+  const render=()=>{
+   const state=channel.presenceState();const ids=Object.keys(state);
+   list.innerHTML="";
+   statusLine.textContent=ids.length+" leader"+(ids.length===1?"":"s")+" currently online in this panel.";
+   ids.forEach(id=>{
+    const info=(state[id]||[])[0]||{};const m=byId.get(id);
+    list.append(record(m?.full_name||info.full_name||"RSEEN Leader",m?.position_title||info.position_title||"Appointed Leader","Online now"));
+   });
+   if(!ids.length)list.append(record("No leaders online yet","Keep this panel open to appear as online."));
+  };
+  channel.on("presence",{event:"sync"},render).on("presence",{event:"join"},render).on("presence",{event:"leave"},render);
+  channel.subscribe(async state=>{
+   if(state==="SUBSCRIBED"){await channel.track({full_name:leader.full_name,position_title:leader.position_title,online_at:new Date().toISOString()});render();}
+   else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT")statusLine.textContent="Live presence is temporarily unavailable. Please reopen this panel.";
+  });
  }
  async function showDirectory(root){
   root.querySelector("h2").textContent="Leadership Members Directory";
@@ -348,6 +376,7 @@ async function showPanel(name){
  };
  if(name==="logout"){await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");return;}
  if(name==="schedule-meeting"){await showScheduleMeeting(root);return;}
+ if(name==="online-members"){await showOnlineMembers(root);return;}
  if(name==="private-messages"){await showPrivateMessages(root);return;}
  if(name==="directory"){await showDirectory(root);return;}
  if(name==="video-meetings"){await showVideoMeetings(root);return;}
