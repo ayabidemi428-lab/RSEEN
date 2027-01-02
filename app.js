@@ -1985,7 +1985,12 @@
     const allRows=[];
     const makeRow = (panel, section) => {
       const row=document.createElement("div"); row.className="rseen-nav-row";
-      const btn=document.createElement("button"); btn.className="nav-item"; btn.type="button"; btn.textContent=panel.label; btn.dataset.panelId=panel.id; btn.setAttribute("aria-current",panelContent?.dataset.panelId===panel.id?"page":"false");
+      const btn=document.createElement("button"); btn.className="nav-item"; btn.type="button"; btn.dataset.panelId=panel.id; btn.setAttribute("aria-current",panelContent?.dataset.panelId===panel.id?"page":"false");
+      const icon=document.createElement("span"); icon.className="rseen-nav-icon"; icon.setAttribute("aria-hidden","true");
+      const iconKey=(panel.id+" "+panel.label).toLowerCase();
+      icon.textContent=/overview|dashboard/.test(iconKey)?"⌂":/profile|account/.test(iconKey)?"◉":/subject|course|learning/.test(iconKey)?"▤":/exam|test|assessment|question|assignment/.test(iconKey)?"✎":/result|mark|score|performance/.test(iconKey)?"▥":/certificate|award|achievement|winner/.test(iconKey)?"★":/payment|finance|receipt|bank/.test(iconKey)?"₦":/student|staff|leader|team|school|permission/.test(iconKey)?"♙":/chat|message|announcement|notification|community|support/.test(iconKey)?"✉":/setting|security/.test(iconKey)?"⚙":"◆";
+      const label=document.createElement("span"); label.className="rseen-nav-label"; label.textContent=panel.label;
+      btn.append(icon,label);
       btn.addEventListener("click",()=>{ selectPanel(panel); closeMenu(); });
       const star=document.createElement("button"); star.type="button"; star.className="rseen-nav-favorite"; star.textContent=navState.favorites.includes(panel.id)?"★":"☆";
       star.title=navState.favorites.includes(panel.id)?"Remove from favourites":"Add to favourites"; star.setAttribute("aria-label",star.title+" — "+panel.label); star.setAttribute("aria-pressed",String(navState.favorites.includes(panel.id)));
