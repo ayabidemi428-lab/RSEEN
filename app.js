@@ -5574,11 +5574,15 @@ async function renderStudentNotificationsPanel() {
       .rseen-wa-fullscreen .rseen-wa-room{flex:0 0 auto!important;min-height:56px!important;display:flex!important;align-items:center!important;padding:12px 16px!important;background:#075b39!important;color:#fff!important;font-size:16px!important}
       .rseen-wa-fullscreen .rseen-wa-room strong{color:#fff!important;font-size:16px!important}
       .rseen-wa-fullscreen .rseen-chat-search[hidden]{display:none!important}
-      .rseen-wa-fullscreen .rseen-message-card{align-self:flex-start;max-width:min(82%,720px);background:#fff;border:0!important;border-radius:12px!important;padding:7px 10px!important;box-shadow:0 1px 1px #00000012!important}
+      .rseen-wa-fullscreen .rseen-message-card{align-self:flex-start;max-width:min(82%,720px);background:#fff;border:0!important;border-radius:7px!important;padding:4px 8px!important;box-shadow:none!important;min-height:0!important}
+      .rseen-wa-fullscreen .rseen-message-card>*{margin-top:2px!important;margin-bottom:2px!important}
+      .rseen-wa-fullscreen .rseen-message-card .rseen-wa-message-text{font-size:13px!important;line-height:1.35!important;font-weight:850!important;color:#10251a!important;letter-spacing:.05px!important}
+      .rseen-wa-fullscreen .rseen-message-card strong,.rseen-wa-fullscreen .rseen-message-card b{font-weight:900!important;color:#10251a!important}
+      .rseen-wa-fullscreen .rseen-message-card .rseen-message-meta,.rseen-wa-fullscreen .rseen-message-card small{font-weight:750!important;color:#365343!important}
       .rseen-wa-fullscreen .rseen-message-card:has(.rseen-delete-message:not([hidden])){outline:2px solid #16804d}
       .rseen-wa-fullscreen .rseen-message-actions{margin-top:6px}
       .rseen-wa-fullscreen .rseen-delete-message[hidden]{display:none!important}
-      .rseen-wa-fullscreen .rseen-message-card .rseen-wa-message-text{font-size:13px!important;line-height:1.45!important}
+
       .rseen-wa-shell{flex:1!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:0!important;background:#efeae2!important;padding:0!important;overflow:hidden!important}
       .rseen-wa-room{flex:0 0 auto!important;padding:10px 14px!important;background:#075b39!important;color:#fff!important;border:0!important}
       .rseen-wa-room label{color:#fff!important}.rseen-wa-room select{width:100%!important;max-width:100%!important;border-radius:8px!important}
