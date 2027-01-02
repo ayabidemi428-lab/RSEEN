@@ -5617,15 +5617,14 @@ async function renderStudentNotificationsPanel() {
     const composer=document.createElement("textarea");composer.rows=3;composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
     const emojiBar=document.createElement("div");emojiBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
     ["😀","😂","🥰","❤️","👍","👏","🙏","🎉","🔥","💚","📚","🌟"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.className="btn btn-secondary";b.style.cssText="padding:6px 9px;min-width:38px";b.setAttribute("aria-label","Insert "+emoji);b.onclick=()=>{const at=composer.selectionStart??composer.value.length;composer.value=composer.value.slice(0,at)+emoji+composer.value.slice(at);composer.focus();composer.selectionStart=composer.selectionEnd=at+emoji.length;};emojiBar.append(b);});
-    const giftBar=document.createElement("div");giftBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center";
-    [["🎁","Gift"],["🏆","Trophy"],["💐","Flowers"],["🎂","Birthday cake"],["🌹","Rose"],["💝","Heart gift"],["🎊","Celebration"]].forEach(([emoji,label])=>{const b=document.createElement("button");b.type="button";b.className="btn btn-secondary";b.textContent=emoji+" "+label;b.setAttribute("aria-label","Send "+label);b.onclick=()=>{composer.value+=(composer.value?" ":"")+emoji+" "+label+"!";composer.focus();};giftBar.append(b);});
-    const attach=document.createElement("input");attach.type="file";attach.accept="image/jpeg,image/png,image/webp,image/gif,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,application/pdf,.docx,.pptx,.xlsx";
-    const mediaHint=document.createElement("small");mediaHint.textContent="Attach an image, voice note or learning document (maximum 50 MB).";
+    const giftBar=document.createElement("div");giftBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center";const giftSelect=document.createElement("select");giftSelect.setAttribute("aria-label","Choose a gift");giftSelect.innerHTML='<option value="">🎁 Choose a gift</option><option value="🎁|Gift">🎁 Gift</option><option value="🏆|Trophy">🏆 Trophy</option><option value="💐|Flowers">💐 Flowers</option><option value="🎂|Birthday cake">🎂 Birthday cake</option><option value="🌹|Rose">🌹 Rose</option><option value="💝|Heart gift">💝 Heart gift</option><option value="🎊|Celebration">🎊 Celebration</option>';giftBar.append(giftSelect);const replyBar=document.createElement("div");replyBar.style.cssText="display:none;padding:8px 10px;border-left:3px solid #087a49;background:#edf7f0;border-radius:8px;color:#24553a;font-size:13px";let replyTo=null;const clearReply=()=>{replyTo=null;replyBar.style.display="none";replyBar.textContent="";};
+    const attach=document.createElement("input");attach.type="file";attach.accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const mediaHint=document.createElement("small");mediaHint.textContent="Share images, videos, voice notes and PDF/Word/PowerPoint/Excel files (maximum 50 MB).";
     const controls=document.createElement("div");controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
     const record=document.createElement("button");record.type="button";record.className="btn btn-secondary";record.textContent="🎙 Record voice note";
     const send=document.createElement("button");send.type="submit";send.className="btn btn-primary";send.textContent="Send message";
     const status=document.createElement("p");status.setAttribute("role","status");
-    controls.append(record,send);form.append(composer,emojiBar,giftBar,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
+    controls.append(record,send);form.append(replyBar,composer,emojiBar,giftBar,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
     let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
     const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
@@ -5694,30 +5693,29 @@ async function renderStudentNotificationsPanel() {
     async function toggleReaction(messageId,emoji){const existing=await supabaseClient.from("rseen_chat_reactions").select("id").eq("message_id",messageId).eq("user_id",user.id).eq("emoji",emoji).maybeSingle();if(existing.data?.id)await supabaseClient.from("rseen_chat_reactions").delete().eq("id",existing.data.id);else await supabaseClient.from("rseen_chat_reactions").insert({message_id:messageId,user_id:user.id,emoji});await loadMessages();}
     async function loadMessages(){
       if(!activeRoom||loading)return;loading=true;messages.textContent="Loading messages…";
-      const result=await supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,created_at,is_deleted").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(100);
+      const result=await supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(100);
       messages.innerHTML="";
       if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
       if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
       const reactionMap=await loadMessageReactions((result.data||[]).map(x=>x.id));
-      const senderIds=[...new Set((result.data||[]).map(x=>x.sender_id))];const senderNames=new Map();
-      if(senderIds.length){const profiles=await supabaseClient.from("profiles").select("id,full_name").in("id",senderIds);(profiles.data||[]).forEach(p=>senderNames.set(p.id,p.full_name));}
+      const senderIds=[...new Set((result.data||[]).map(x=>x.sender_id))];const senderNames=new Map(),senderAvatars=new Map();
+      if(senderIds.length){const profiles=await supabaseClient.from("profiles").select("id,full_name,avatar_url").in("id",senderIds);(profiles.data||[]).forEach(p=>{senderNames.set(p.id,p.full_name||"RSEEN member");senderAvatars.set(p.id,p.avatar_url||"");});}const messageById=new Map((result.data||[]).map(x=>[x.id,x]));
 
       for(const item of result.data||[]){
         const card=document.createElement("article");card.style.cssText="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px;max-width:100%";
-        const meta=document.createElement("small");meta.style.color="#64748b";meta.textContent=(item.sender_id===user.id?"You":(senderNames.get(item.sender_id)||"RSEEN member"))+" · "+item.sender_role+" · "+new Date(item.created_at).toLocaleString();
-        const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=item.is_deleted?"[Message removed by an administrator]":(item.message_text||"");
-        card.append(meta,body);
+        const identity=document.createElement("div");identity.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:7px";const avatar=document.createElement("img");avatar.alt="";avatar.style.cssText="width:30px;height:30px;border-radius:50%;object-fit:cover;background:#dcebe1";if(senderAvatars.get(item.sender_id))avatar.src=senderAvatars.get(item.sender_id);else avatar.hidden=true;const meta=document.createElement("strong");meta.style.cssText="color:#24553a;font-size:13px";meta.textContent=(senderNames.get(item.sender_id)||"RSEEN member")+" · "+(item.sender_role||"member")+" · "+new Date(item.created_at).toLocaleString();identity.append(avatar,meta);card.append(identity);if(item.reply_to_id){const parent=messageById.get(item.reply_to_id);const quote=document.createElement("div");quote.style.cssText="padding:7px 9px;margin:0 0 7px;border-left:3px solid #16804d;background:#edf5ef;border-radius:6px;font-size:12px;color:#466451";quote.textContent=parent?"Replying to "+(senderNames.get(parent.sender_id)||"RSEEN member")+": "+(parent.message_text||parent.attachment_name||"Gift").slice(0,150):"Reply to an earlier message";card.append(quote);}if(item.message_kind==="gift"){const gift=document.createElement("div");gift.style.cssText="font-size:1.2rem;font-weight:800;color:#087345";gift.textContent=(item.gift_emoji||"🎁")+" "+(item.gift_name||"Gift");card.append(gift);}const body=document.createElement("p");body.style.whiteSpace="pre-wrap";body.textContent=item.is_deleted?"[Message removed by an administrator]":(item.message_text||"");if(body.textContent)card.append(body);
         if(item.attachment_path&&!item.is_deleted){
           const signed=await supabaseClient.storage.from("rseen-chat-attachments").createSignedUrl(item.attachment_path,3600);
           if(!signed.error){
             let media;
             if((item.attachment_type||"").startsWith("image/")){media=document.createElement("img");media.src=signed.data.signedUrl;media.alt=item.attachment_name||"Shared image";media.loading="lazy";media.style.cssText="max-width:100%;max-height:320px;border-radius:8px";}
-            else if((item.attachment_type||"").startsWith("audio/")){media=document.createElement("audio");media.controls=true;media.src=signed.data.signedUrl;media.style.width="100%";}
+            else if((item.attachment_type||"").startsWith("video/")){media=document.createElement("video");media.src=signed.data.signedUrl;media.controls=true;media.playsInline=true;media.preload="metadata";media.style.cssText="width:min(100%,440px);max-height:320px;border-radius:8px";}else if((item.attachment_type||"").startsWith("audio/")){media=document.createElement("audio");media.controls=true;media.src=signed.data.signedUrl;media.style.width="100%";}
             else {media=document.createElement("a");media.href=signed.data.signedUrl;media.target="_blank";media.rel="noopener noreferrer";media.textContent="Open attachment: "+(item.attachment_name||"Learning material");}
             card.append(media);
           }else{const unavailable=document.createElement("small");unavailable.textContent="Attachment unavailable.";card.append(unavailable);}
         }
         if(!item.is_deleted){
+          const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="btn btn-secondary";replyButton.textContent="↩ Reply";replyButton.style.cssText="padding:5px 9px;font-size:12px;margin-top:8px";replyButton.onclick=()=>{replyTo=item.id;replyBar.style.display="block";replyBar.textContent="Replying to "+(senderNames.get(item.sender_id)||"RSEEN member")+": "+(item.message_text||item.attachment_name||"Gift").slice(0,110)+" · tap here to cancel";replyBar.onclick=clearReply;composer.focus();};card.append(replyButton);
           const reactions=document.createElement("div");reactions.style.cssText="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px";
           const grouped=new Map();(reactionMap.get(item.id)||[]).forEach(r=>grouped.set(r.emoji,(grouped.get(r.emoji)||0)+1));
           emojiReactions.forEach(emoji=>{const b=document.createElement("button");b.type="button";b.className="btn btn-secondary";b.style.cssText="padding:4px 8px;font-size:12px";b.textContent=emoji+(grouped.has(emoji)?" "+grouped.get(emoji):"");b.onclick=()=>toggleReaction(item.id,emoji);reactions.append(b);});
@@ -5751,12 +5749,12 @@ async function renderStudentNotificationsPanel() {
     roomSelect.onchange=changeRoom;roomSelect.value=rooms.data[0].id;await changeRoom();
     form.onsubmit=async e=>{
       e.preventDefault();if(!activeRoom)return;
-      const textValue=composer.value.trim();const selected=voiceBlob?new File([voiceBlob],"voice-note-"+Date.now()+".webm",{type:voiceBlob.type}):(attach.files?.[0]||null);
-      if(!textValue&&!selected){status.textContent="Write a message or attach a file first.";return;}
+      const textValue=composer.value.trim();const selected=voiceBlob?new File([voiceBlob],"voice-note-"+Date.now()+".webm",{type:voiceBlob.type}):(attach.files?.[0]||null);const selectedGift=giftSelect.value;
+      if(!textValue&&!selected&&!selectedGift){status.textContent="Write a message, attach a file or choose a gift.";return;}
       if(selected){
         if(selected.size>50*1024*1024){status.textContent="Attachment must be 50 MB or smaller.";return;}
-        const allowed=/^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mpeg|mp4|wav)|application\/pdf|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet))$/i;
-        if(!allowed.test(selected.type)){status.textContent="This file type is not supported. Use an image, voice note, PDF, Word, PowerPoint or Excel document.";return;}
+        const allowed=/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(webm|ogg|mpeg|mp4|wav)|application\/pdf|application\/msword|application\/vnd\.ms-(powerpoint|excel)|application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet))$/i;
+        if(!allowed.test(selected.type)){status.textContent="This file type is not supported. Use an image, MP4/WebM/MOV video, voice note, PDF, Word, PowerPoint or Excel file.";return;}
       }
       send.disabled=true;record.disabled=true;status.textContent="Sending…";
       try{
@@ -5767,9 +5765,9 @@ async function renderStudentNotificationsPanel() {
           const up=await supabaseClient.storage.from("rseen-chat-attachments").upload(attachment_path,selected,{contentType:selected.type,upsert:false});
           if(up.error)throw up.error;
         }
-        const saved=await supabaseClient.from("rseen_chat_messages").insert({room_id:activeRoom.id,sender_id:user.id,sender_role:role,message_text:textValue||null,attachment_path,attachment_type:selected?.type||null,attachment_name:selected?.name||null}).select("id").single();
+        const giftParts=selectedGift?selectedGift.split("|"):[];const saved=await supabaseClient.from("rseen_chat_messages").insert({room_id:activeRoom.id,sender_id:user.id,sender_role:role,message_text:textValue||null,attachment_path,attachment_type:selected?.type||null,attachment_name:selected?.name||null,reply_to_id:replyTo,message_kind:selectedGift?"gift":"text",gift_emoji:giftParts[0]||null,gift_name:giftParts[1]||null}).select("id").single();
         if(saved.error)throw saved.error;
-        composer.value="";attach.value="";voiceBlob=null;mediaHint.textContent="Attach an image, voice note or learning document (maximum 50 MB).";status.textContent="Message sent.";await loadMessages();
+        composer.value="";attach.value="";giftSelect.value="";clearReply();voiceBlob=null;mediaHint.textContent="Share images, videos, voice notes and PDF/Word/PowerPoint/Excel files (maximum 50 MB).";status.textContent="Message sent.";await loadMessages();
       }catch(err){status.textContent="Message could not be sent: "+(err.message||"Please try again.");status.style.color="#b42318";}
       finally{send.disabled=false;record.disabled=false;}
     };
