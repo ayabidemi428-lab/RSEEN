@@ -72,6 +72,37 @@ body{background:#eaf1ed}
 .overview-empty{color:#829488!important;font-style:italic}
 @media(max-width:900px){.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){#panelContent.overview-panel{padding:14px}.overview-hero{border-radius:17px;padding:21px 18px}.overview-stats{gap:8px}.overview-stat{padding:13px}.overview-stat strong{font-size:.9rem}.overview-info-grid{grid-template-columns:1fr}.overview-action{min-height:70px;padding:12px}}
+
+/* Dashboard navigation and menu polish */
+.sidebar{display:flex;flex-direction:column;gap:8px;background:#fff;border-right:1px solid #d8e8dd;padding:16px 13px;box-shadow:3px 0 14px #0a4c2b08}
+.sidebar-heading{display:flex;align-items:center;justify-content:space-between;padding:8px 7px 15px;border-bottom:1px solid #e3eee7;margin-bottom:4px}
+.sidebar-heading strong{display:block;color:#075b39;font-size:.78rem;letter-spacing:.13em}
+.sidebar-heading span{display:block;color:#829488;font-size:.72rem;margin-top:4px}
+.sidebar-heading button{display:none;border:0;background:#edf6ef;color:#075b39;border-radius:9px;width:34px;height:34px;font-size:1.35rem;line-height:1}
+.menu-group{border:1px solid #e5eee8;border-radius:12px;padding:3px 6px;background:#fbfdfb}
+.menu-group[open]{background:#f7fbf8;border-color:#cfe2d5}
+.menu-group summary{padding:12px 8px;border-radius:8px;font-size:.8rem;line-height:1.35}
+.menu-group summary:hover{background:#edf6ef}
+.menu-group .navbtn{border-radius:8px;margin:2px 0;padding:10px;font-size:.78rem;line-height:1.35}
+.menu-group .navbtn.active{background:#e1f2e7;color:#075b39;box-shadow:inset 3px 0 #087345}
+.navbtn-chat{margin-top:7px!important}
+#nav>.navbtn{border-radius:10px;padding:12px 10px;font-size:.82rem}
+@media(min-width:761px){
+ #menuToggle{display:none}
+ .workspace{grid-template-columns:260px minmax(0,1fr)}
+ .sidebar{width:260px;overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:760px){
+ .sidebar{display:none;position:absolute;z-index:30;left:0;top:0;bottom:0;width:min(88vw,340px);height:100%;max-height:none;padding:13px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid #d8e8dd;border-radius:0 18px 18px 0;box-shadow:14px 0 35px #102c1b30}
+ .workspace.menu-open .sidebar{display:flex}
+ .sidebar-heading button{display:block}
+ .menu-group summary{padding:13px 9px}
+ .menu-group .navbtn{padding:11px 10px}
+ .topbar{min-height:62px;align-items:center}
+ .topbar-actions{align-items:center}
+ #menuToggle{display:inline-flex;align-items:center;gap:6px}
+}
+
 </style>
 </head>
 <body>
@@ -101,8 +132,9 @@ body{background:#eaf1ed}
     <div class="topbar"><div><h1 id="leaderHeading">RSEEN Leadership Workspace</h1><p id="leaderSub">Your official private leadership account</p></div><div class="topbar-actions"><button id="menuToggle" type="button" aria-expanded="false">☰ Menu</button><button id="logoutBtn" type="button">Log out</button></div></div>
     <div class="workspace" id="workspace">
       <nav class="sidebar" id="nav" aria-label="Leadership community menu">
+        <div class="sidebar-heading"><div><strong>LPDC MENU</strong><span>Leadership workspace</span></div><button type="button" id="sidebarClose" aria-label="Close menu">×</button></div>
         <button class="navbtn active" data-panel="overview">🏠 Dashboard Overview</button>
-        <details class="menu-group" open><summary>💬 Community & Communication</summary>
+        <details class="menu-group"><summary>💬 Community & Communication</summary>
           <button class="navbtn navbtn-chat" data-panel="chat">RSEEN Community Chat</button>
           <button class="navbtn" data-panel="private-messages">Private Messages</button><button class="navbtn" data-panel="directory">Leadership Members Directory</button><button class="navbtn" data-panel="online-members">Online Members</button><button class="navbtn" data-panel="discussions">Group Discussions</button><button class="navbtn" data-panel="voice-calls">Voice Calls</button><button class="navbtn" data-panel="video-meetings">Video Meetings</button><button class="navbtn" data-panel="meeting-rooms">Meeting Rooms</button><button class="navbtn" data-panel="team-announcements">Team Announcements</button><button class="navbtn" data-panel="notifications">Notifications</button>
         </details>
@@ -456,6 +488,8 @@ $("authSwitch").addEventListener("click",e=>{
  if(e.target.id==="showLogin")authMode("login");
 });
 $("menuToggle").onclick=()=>{const open=$("workspace").classList.toggle("menu-open");$("menuToggle").setAttribute("aria-expanded",String(open));};
+$("sidebarClose").onclick=()=>{$("workspace").classList.remove("menu-open");$("menuToggle").setAttribute("aria-expanded","false");};
+$("nav").addEventListener("toggle",e=>{if(e.target.matches("details.menu-group")&&e.target.open){$("nav").querySelectorAll("details.menu-group").forEach(d=>{if(d!==e.target)d.open=false;});}},true);
 $("logoutBtn").onclick=async()=>{await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-panel]");if(b){$("workspace").classList.remove("menu-open");$("menuToggle").setAttribute("aria-expanded","false");showPanel(b.dataset.panel).catch(err=>{$("panelContent").textContent=err.message;});}});
 (async()=>{const session=await db.auth.getSession();if(session.data?.session){try{await verifyLeader();await openDashboard();}catch(_){await db.auth.signOut({scope:"local"});authMode("login");}}else authMode("login");})();
