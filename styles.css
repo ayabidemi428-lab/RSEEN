@@ -6509,3 +6509,28 @@ html:has(#dashboard-shell:not([hidden])),body:has(#dashboard-shell:not([hidden])
 #dashboard-shell:not([hidden]) .main-content{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;overflow:auto!important;border:0!important;border-radius:0!important;box-shadow:none!important}
 #dashboard-shell:not([hidden]) .content-header{display:none!important}
 #dashboard-shell:not([hidden]) #panel-content{width:100%!important;max-width:none!important;min-height:100%!important;margin:0!important;padding:clamp(10px,2vw,22px)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+
+
+/* Keep panel back controls inside the panel body; remove the white strip/container behind them. */
+#dashboard-shell:not([hidden]) #panel-content>.rseen-panel-navigation{
+  position:static!important;inset:auto!important;z-index:auto!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:wrap!important;gap:8px!important;
+  width:100%!important;min-height:0!important;height:auto!important;
+  margin:0 0 12px!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+#dashboard-shell:not([hidden]) #panel-content>.rseen-panel-navigation button{
+  flex:0 0 auto!important;min-height:34px!important;padding:7px 12px!important;
+  border-radius:8px!important;
+}
+@media(max-width:520px){
+  #dashboard-shell:not([hidden]) #panel-content>.rseen-panel-navigation{
+    position:static!important;top:auto!important;padding:0!important;margin-bottom:10px!important;
+    background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  #dashboard-shell:not([hidden]) #panel-content>.rseen-panel-navigation button{
+    flex:0 0 auto!important;font-size:.73rem!important;
+  }
+}
