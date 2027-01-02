@@ -5578,7 +5578,7 @@ async function renderStudentNotificationsPanel() {
       .rseen-wa-fullscreen .rseen-message-card:has(.rseen-delete-message:not([hidden])){outline:2px solid #16804d}
       .rseen-wa-fullscreen .rseen-message-actions{margin-top:6px}
       .rseen-wa-fullscreen .rseen-delete-message[hidden]{display:none!important}
-      .rseen-wa-fullscreen .rseen-message-card .rseen-wa-message-text{font-size:16px!important;line-height:1.45!important}
+      .rseen-wa-fullscreen .rseen-message-card .rseen-wa-message-text{font-size:14px!important;line-height:1.5!important}
       .rseen-wa-shell{flex:1!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:0!important;background:#efeae2!important;padding:0!important;overflow:hidden!important}
       .rseen-wa-room{flex:0 0 auto!important;padding:10px 14px!important;background:#075b39!important;color:#fff!important;border:0!important}
       .rseen-wa-room label{color:#fff!important}.rseen-wa-room select{width:100%!important;max-width:100%!important;border-radius:8px!important}
@@ -5592,7 +5592,7 @@ async function renderStudentNotificationsPanel() {
       .rseen-wa-composer .rseen-attach-menu{display:none;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;background:#fff;border:1px solid #dce7df;border-radius:16px;box-shadow:0 8px 24px #173d2818}
       .rseen-wa-composer .rseen-attach-menu.open{display:flex}
       .rseen-wa-composer .rseen-attach-menu input[type=file]{max-width:100%;font-size:12px}
-      .rseen-wa-fullscreen .rseen-wa-message-text{font-size:16px!important;line-height:1.45!important;color:#173b2c!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;margin:0!important}
+      .rseen-wa-fullscreen .rseen-wa-message-text{font-size:14px!important;line-height:1.5!important;color:#173b2c!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;margin:0!important}
       .rseen-wa-composer textarea{font-size:16px!important;line-height:1.45!important}
       .rseen-wa-fullscreen .wa-bubble{max-width:min(82%,680px);border-radius:12px!important;padding:10px 13px!important}
       @media(max-width:768px){.rseen-wa-fullscreen{top:var(--rseen-chat-viewport-top,0px)!important;height:var(--rseen-chat-viewport-height,100dvh)!important}.rseen-wa-feed{padding:10px 8px!important}.rseen-wa-composer{padding:7px 8px calc(8px + env(safe-area-inset-bottom))!important}.rseen-wa-fullscreen .wa-bubble{max-width:90%}}
