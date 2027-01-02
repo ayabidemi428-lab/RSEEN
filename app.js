@@ -5725,9 +5725,9 @@ async function renderStudentNotificationsPanel() {
     }).subscribe();
     async function loadMessages(){
       if(!activeRoom||loading)return;loading=true;messages.textContent="Loading messages…";
-      const personalState=await supabaseClient.from("rseen_chat_user_room_state").select("cleared_at").eq("user_id",user.id).eq("room_id",activeRoom.id).maybeSingle();
+      const personalState=await supabaseClient.from("rseen_chat_user_room_state").select("cleared_before").eq("user_id",user.id).eq("room_id",activeRoom.id).maybeSingle();
       let messageQuery=supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",activeRoom.id);
-      if(personalState.data?.cleared_at)messageQuery=messageQuery.gt("created_at",personalState.data.cleared_at);
+      if(personalState.data?.cleared_before)messageQuery=messageQuery.gt("created_at",personalState.data.cleared_before);
       const result=await messageQuery.order("created_at",{ascending:true}).limit(100);
       messages.innerHTML="";
       if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
@@ -5776,7 +5776,7 @@ async function renderStudentNotificationsPanel() {
       await loadMessages();
       subscription=supabaseClient.channel("rseen-chat-"+activeRoom.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+activeRoom.id},payload=>{if(payload.new.sender_id!==user.id)loadMessages();}).subscribe();
     }
-    clearMine.onclick=async()=>{if(!activeRoom||!window.confirm("Delete this chat from your account only? Other members will still see all messages."))return;clearMine.disabled=true;try{const saved=await supabaseClient.from("rseen_chat_user_room_state").upsert({user_id:user.id,room_id:activeRoom.id,cleared_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id,room_id"});if(saved.error)throw saved.error;status.textContent="This chat was cleared from your account. Other members are not affected.";await loadMessages();}catch(e){status.textContent="Could not delete your chat: "+e.message;}finally{clearMine.disabled=false;}};
+    clearMine.onclick=async()=>{if(!activeRoom||!window.confirm("Delete this chat from your account only? Other members will still see all messages."))return;clearMine.disabled=true;try{const saved=await supabaseClient.from("rseen_chat_user_room_state").upsert({user_id:user.id,room_id:activeRoom.id,cleared_before:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id,room_id"});if(saved.error)throw saved.error;status.textContent="This chat was cleared from your account. Other members are not affected.";await loadMessages();}catch(e){status.textContent="Could not delete your chat: "+e.message;}finally{clearMine.disabled=false;}};
     resetEveryone.onclick=async()=>{if(!canResetChat||!activeRoom)return;const roomName=activeRoom.room_name||"this chat";if(!window.confirm("ADMIN ACTION: Permanently delete every message in "+roomName+" for ALL members? This cannot be undone."))return;const typed=window.prompt("Type RESET to confirm wiping this chat for everyone.");if(typed!=="RESET")return;resetEveryone.disabled=true;try{const wiped=await supabaseClient.from("rseen_chat_messages").delete().eq("room_id",activeRoom.id);if(wiped.error)throw wiped.error;status.textContent="The chat was reset. All messages have been removed for every member.";await loadMessages();}catch(e){status.textContent="Chat reset failed: "+e.message;}finally{resetEveryone.disabled=false;}};
     roomSelect.onchange=changeRoom;roomSelect.value=rooms.data[0].id;await changeRoom();
     form.onsubmit=async e=>{
