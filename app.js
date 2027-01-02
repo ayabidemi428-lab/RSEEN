@@ -119,6 +119,7 @@
         { id: "academic-calendar", label: "Academic Calendar", title: "Academic Calendar", content: "View published monthly sessions, assessment dates and deadlines." },
         { id: "result-appeals", label: "Result Appeals & Academic Review", title: "Result Appeals & Academic Review", content: "Request a formal review of a finalized result and track the decision." },
         { id: "settings", label: "Account Settings & Security", title: "Account Settings & Security", content: "Protect and manage your account." },
+        { id: "leader-lpdc", label: "LPDC Dashboard", title: "LPDC Dashboard", content: "Open your private leadership and EXCOS workspace." },
         { id: "logout", label: "Logout", title: "Logout", content: "Securely sign out of your RSEEN student account." }
       ]
     },
@@ -1901,15 +1902,20 @@
       const authState = await supabaseClient.auth.getUser();
       const uid = authState.data?.user?.id;
       if (uid) {
-        // An active official leadership identity is the reliable account-level
-        // marker. Do not hide the menu because an optional profile lookup fails.
-        const identity = await supabaseClient.from("leadership_identity_cards").select("id").eq("account_user_id", uid).eq("identity_status", "active").in("account_status", ["active","invited"]).limit(1);
-        const linked = await supabaseClient.from("leadership_profiles").select("id").eq("student_user_id", uid).limit(1);
-        const hasLeadershipAccess = !!(identity.data?.length || linked.data?.length);
-        if (hasLeadershipAccess) {
-          visiblePanels = [...visiblePanels, ...currentPortal.panels.filter(panel => panel.id.startsWith("leader-"))];
-        } else if (identity.error || linked.error) {
-          console.warn("RSEEN leadership menu access check failed:", identity.error || linked.error);
+        // Only a fully linked, active leadership identity for a currently appointed
+        // and published leader may see the private LPDC entry point.
+        const identity = await supabaseClient.from("leadership_identity_cards")
+          .select("id,leadership_profiles!inner(id,appointment_status,is_published)")
+          .eq("account_user_id", uid)
+          .eq("identity_status", "active")
+          .eq("account_status", "active")
+          .eq("leadership_profiles.appointment_status", "appointed")
+          .eq("leadership_profiles.is_published", true)
+          .limit(1);
+        if (!identity.error && identity.data?.length) {
+          visiblePanels = [...visiblePanels, ...currentPortal.panels.filter(panel => panel.id === "leader-lpdc" || panel.id.startsWith("leader-"))];
+        } else if (identity.error) {
+          console.warn("RSEEN private leadership menu access check failed:", identity.error);
         }
       }
     }
@@ -5921,6 +5927,24 @@ async function renderStudentNotificationsPanel() {
     const auth = await supabaseClient.auth.getSession();
     const session = auth.data && auth.data.session;
     let adminAccessVerified = false;
+    if (portalKey === "student" && panel.id === "leader-lpdc") {
+      const uid = session?.user?.id;
+      if (!uid) { renderMessage("Please sign in to your linked RSEEN leadership account."); return; }
+      const access = await supabaseClient.from("leadership_identity_cards")
+        .select("id,leadership_profiles!inner(id,appointment_status,is_published)")
+        .eq("account_user_id", uid)
+        .eq("identity_status", "active")
+        .eq("account_status", "active")
+        .eq("leadership_profiles.appointment_status", "appointed")
+        .eq("leadership_profiles.is_published", true)
+        .limit(1);
+      if (access.error || !access.data?.length) {
+        renderMessage("LPDC access is restricted to accounts officially linked to an active RSEEN leadership or EXCOS identity. Contact the Founder if your account should be linked.");
+        return;
+      }
+      window.location.assign("/lpdc.html");
+      return;
+    }
     if (portalKey === "student" && session?.user && !["profile","logout"].includes(panel.id)) {
       const uid=session.user.id;
       const staffCheck=await supabaseClient.from("rseen_chat_staff").select("staff_role").eq("user_id",uid).maybeSingle();
