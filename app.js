@@ -3197,6 +3197,13 @@ function addPanelGuidance(panel) {
             if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){feedback.textContent="Use a JPG, PNG or WebP image no larger than 5 MB.";return;}
             submit.disabled=true;feedback.textContent="Submitting your application…";
             try{
+              const [leaderById,leaderByName]=await Promise.all([
+                supabaseClient.from("leadership_profiles").select("id,position_title").eq("appointment_status","appointed").eq("student_user_id",uid).limit(1),
+                supabaseClient.from("leadership_profiles").select("id,position_title").eq("appointment_status","appointed").ilike("full_name",name.value.trim()).limit(1)
+              ]);
+              if(leaderById.error||leaderByName.error)throw new Error("We could not verify your current leadership status. Your election application has been stopped for safety. Please contact RSEEN support.");
+              const currentLeader=(leaderById.data||[])[0]||(leaderByName.data||[])[0];
+              if(currentLeader){feedback.textContent="Application blocked: you already hold an active RSEEN leadership position"+(currentLeader.position_title?" ("+currentLeader.position_title+")":"")+". You cannot contest another election while holding this post. Your current appointment must officially end first.";submit.disabled=false;return;}
               let photo_url=existing?.photo_url||null;
               if(file){
                 const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
