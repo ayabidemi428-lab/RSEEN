@@ -6283,3 +6283,18 @@ html{scroll-behavior:smooth}
 .rseen-account-security-tip{margin:10px 0 0;padding:11px 13px;border-left:3px solid #c8a64c;background:#f8f6ee;border-radius:7px;color:#405548;font-size:.86rem}
 .rseen-account-security-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
 @media(max-width:650px){.rseen-account-security-grid{grid-template-columns:1fr}.rseen-account-security-fact{padding:11px 12px}.rseen-account-security-actions{display:grid;grid-template-columns:1fr}.rseen-account-security-actions .btn{width:100%}}
+
+
+/* RSEEN dashboard navigation upgrade: grouped panels, quick access and favourites */
+#dashboard-shell .rseen-nav-section{display:flex;flex-direction:column;gap:4px;margin:5px 0 10px}
+#dashboard-shell .rseen-nav-section[hidden],#dashboard-shell .rseen-nav-row[hidden]{display:none!important}
+#dashboard-shell .rseen-nav-section-title{padding:9px 11px 4px;color:#d6f0df;font-size:.67rem;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+#dashboard-shell .rseen-nav-row{display:flex;align-items:stretch;gap:3px;min-width:0}
+#dashboard-shell .rseen-nav-row .nav-item{flex:1;min-width:0}
+#dashboard-shell .rseen-nav-favorite{flex:0 0 36px;min-width:36px;min-height:40px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e5f7eb;font-size:19px;cursor:pointer}
+#dashboard-shell .rseen-nav-favorite:hover,#dashboard-shell .rseen-nav-favorite[aria-pressed="true"]{background:rgba(255,255,255,.14);color:#fff}
+#dashboard-shell .rseen-nav-row:has(.nav-item[aria-current="page"]){border-radius:10px}
+#dashboard-shell .rseen-nav-row .nav-item[aria-current="page"]{background:#e8f5ec!important;color:#075b39!important;border-color:#c5e2cf!important}
+#dashboard-shell .rseen-menu-search{width:100%;min-height:42px;margin:0 0 7px;padding:10px 12px;border:1px solid rgba(220,240,226,.5);border-radius:10px;background:rgba(255,255,255,.96);color:#17452e;font-size:14px}
+#dashboard-shell .rseen-menu-search:focus{outline:2px solid #a9dfb9;outline-offset:1px}
+@media(max-width:600px){#dashboard-shell .rseen-nav-section-title{font-size:.64rem;padding-top:8px}#dashboard-shell .rseen-nav-favorite{min-height:44px;flex-basis:34px}}
