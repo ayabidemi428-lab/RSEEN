@@ -3144,6 +3144,13 @@ function addPanelGuidance(panel) {
         ]);
         if(profile.error||student.error||mine.error||elections.error){const p=document.createElement("p");p.textContent="Application information could not be loaded: "+(profile.error||student.error||mine.error||elections.error).message;body.append(p);return;}
         if(!student.data||profile.data?.account_status!=="active"){const p=document.createElement("p");p.textContent="This application is open to all active RSEEN students. Please complete or activate your student account profile before applying.";body.append(p);return;}
+        const [leaderById,leaderByName]=await Promise.all([
+          supabaseClient.from("leadership_profiles").select("id,position_title").eq("appointment_status","appointed").eq("student_user_id",uid).limit(1),
+          supabaseClient.from("leadership_profiles").select("id,position_title").eq("appointment_status","appointed").ilike("full_name",profile.data.full_name||"").limit(1)
+        ]);
+        if(leaderById.error||leaderByName.error){const p=document.createElement("p");p.textContent="Your current leadership eligibility could not be verified. Please contact RSEEN administration before applying.";body.append(p);return;}
+        const currentLeader=(leaderById.data||[])[0]||(leaderByName.data||[])[0];
+        if(currentLeader){const p=document.createElement("p");p.className="leadership-admin-card";p.textContent="You are not eligible to contest this election because you already hold an active RSEEN leadership position"+(currentLeader.position_title?" ("+currentLeader.position_title+")":"")+". You may apply after your current appointment has officially ended.";body.append(p);return;}
         const existingByElection=new Map((mine.data||[]).map(a=>[a.election_id,a]));
         const now=new Date();
         const opportunities=(elections.data||[]).filter(e=>["scheduled","open"].includes(e.status)&&new Date(e.ends_at)>now);
@@ -3411,7 +3418,15 @@ function addPanelGuidance(panel) {
           const approve=document.createElement("button");approve.type="button";approve.className="btn btn-primary";approve.textContent="Approve & add as candidate";
           approve.onclick=async()=>{
             if(!window.confirm("Approve "+a.full_name+" for "+(position.data?.position_title||"this position")+" and publish their candidate profile?"))return;
-            approve.disabled=true;
+            approve.disabled=true;approve.textContent="Checking eligibility…";
+            const [leaderById,leaderByName]=await Promise.all([
+              supabaseClient.from("leadership_profiles").select("id,position_title").eq("appointment_status","appointed").eq("student_user_id",a.student_id).limit(1),
+              supabaseClient.from("leadership_profiles").select("id,position_title").eq("appointment_status","appointed").ilike("full_name",a.full_name||"").limit(1)
+            ]);
+            if(leaderById.error||leaderByName.error){status.textContent="Could not verify this applicant’s current leadership status. Approval has been stopped.";approve.disabled=false;approve.textContent="Approve & add as candidate";return;}
+            const currentLeader=(leaderById.data||[])[0]||(leaderByName.data||[])[0];
+            if(currentLeader){status.textContent="Candidate approval blocked: "+a.full_name+" already holds an active leadership position"+(currentLeader.position_title?" ("+currentLeader.position_title+")":"")+". The current appointment must end before this person can contest.";approve.disabled=true;approve.textContent="Not eligible";return;}
+            approve.textContent="Approving…";
             const inserted=await supabaseClient.from("rseen_election_candidates").insert({election_id:a.election_id,position_id:a.position_id,full_name:a.full_name,class_level:a.class_level,qualifications:a.qualifications,campaign_slogan:a.campaign_slogan,biography:a.biography,manifesto:a.manifesto,photo_url:a.photo_url}).select("id").single();
             if(inserted.error){status.textContent="Candidate approval failed: "+inserted.error.message;approve.disabled=false;return;}
             const upd=await supabaseClient.from("rseen_leadership_applications").update({status:"approved",candidate_id:inserted.data.id,admin_note:note.value.trim()||null,reviewed_by:(await supabaseClient.auth.getUser()).data.user.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending");
