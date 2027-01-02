@@ -3675,6 +3675,31 @@ function addPanelGuidance(panel) {
 
   async function renderStudentExcosPanel(){
     panelContent.innerHTML="";
+    const readableStyle=document.createElement("style");
+    readableStyle.textContent=`
+      #panel-content .excos-panel-hero,#panel-content .excos-profile-card,#panel-content .excos-profile-body,#panel-content .excos-panel-tools{min-width:0;max-width:100%;}
+      #panel-content .excos-panel-hero{padding:clamp(18px,4vw,30px);overflow:visible;}
+      #panel-content .excos-panel-hero *{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.55;}
+      #panel-content .excos-panel-hero span{display:block;font-size:clamp(12px,2.5vw,14px);letter-spacing:.07em;}
+      #panel-content .excos-panel-hero h3{font-size:clamp(22px,5vw,32px);line-height:1.2;margin:10px 0 12px;}
+      #panel-content .excos-panel-hero p{font-size:clamp(15px,3.4vw,17px);line-height:1.7;margin:0;}
+      #panel-content .excos-panel-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;}
+      #panel-content .excos-panel-tools input{flex:1 1 220px;min-width:0;max-width:100%;}
+      #panel-content .excos-count{white-space:normal;overflow-wrap:anywhere;line-height:1.5;}
+      #panel-content .excos-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;width:100%;}
+      #panel-content .excos-profile-card{display:flex;flex-direction:column;overflow:visible;height:auto;}
+      #panel-content .excos-profile-photo{width:100%;max-height:340px;min-height:180px;overflow:hidden;}
+      #panel-content .excos-profile-photo img{display:block;width:100%;height:100%;max-height:340px;object-fit:cover;}
+      #panel-content .excos-profile-body{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:clamp(14px,3vw,20px);overflow:visible;}
+      #panel-content .excos-profile-body>*{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;}
+      #panel-content .excos-role-badge{font-size:12px;line-height:1.45;white-space:normal;}
+      #panel-content .excos-profile-body h3{font-size:clamp(18px,4vw,23px);line-height:1.3;margin:0;}
+      #panel-content .excos-profile-role{font-size:clamp(15px,3.4vw,17px);font-weight:800;line-height:1.5;margin:0;}
+      #panel-content .excos-profile-bio{font-size:15px;line-height:1.7;margin:0;}
+      #panel-content .excos-empty-state{white-space:normal;overflow-wrap:anywhere;line-height:1.7;padding:18px;}
+      @media(max-width:480px){#panel-content .excos-profile-grid{grid-template-columns:minmax(0,1fr);}#panel-content .excos-profile-photo{max-height:300px;}}
+    `;
+    panelContent.append(readableStyle);
     const hero=document.createElement("section");hero.className="excos-panel-hero";
     const eyebrow=document.createElement("span");eyebrow.textContent="STUDENT VOICE • SERVICE • RESPONSIBILITY";
     const title=document.createElement("h3");title.textContent="Meet the RSEEN EXCOS";
