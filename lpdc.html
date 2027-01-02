@@ -103,6 +103,56 @@ body{background:#eaf1ed}
  #menuToggle{display:inline-flex;align-items:center;gap:6px}
 }
 
+
+/* Match the regular RSEEN student-dashboard frame */
+html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden}
+body{background:#f4f8f5}
+.shell{width:100%;max-width:none;height:100dvh;min-height:100dvh;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#dashboard{width:100%;height:100%;min-height:0;flex:1;display:flex;flex-direction:column}
+.topbar{height:62px;min-height:62px;max-height:62px;flex:0 0 62px;padding:0 18px!important;border-radius:0!important;display:flex;align-items:center;gap:12px;background:#fff!important;color:#173b2c!important;border-bottom:1px solid #e1e8ed;box-shadow:0 2px 8px #12304a08}
+.topbar>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar>div:first-child:before{content:"";display:block;width:34px;height:34px;flex:0 0 34px;background:url('/assets/rseen-academic-crest-2027.png') center/contain no-repeat}
+.topbar h1{font-size:1rem!important;line-height:1.2;margin:0!important;color:#123b2d!important;font-weight:800;white-space:nowrap}
+.topbar p{font-size:.72rem!important;line-height:1.2;margin:3px 0 0!important;color:#718477!important}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.topbar-actions button{border-radius:7px!important;padding:8px 11px!important;font-size:.78rem;font-weight:700}
+#menuToggle{background:#edf5ef!important;color:#075b39!important}
+#logoutBtn{background:#075b39!important;color:#fff!important}
+.workspace{display:flex!important;flex:1 1 auto;min-height:0;height:calc(100dvh - 62px);margin:0!important;gap:0!important;overflow:hidden;background:#fff}
+.sidebar{display:flex;flex:0 0 280px;width:280px;height:100%;min-height:0;max-height:none;position:relative;top:auto;overflow-y:auto;overscroll-behavior:contain;border:0!important;border-right:1px solid #e1e8ed!important;border-radius:0!important;padding:0 12px 14px!important;background:#fff;box-shadow:none!important}
+.sidebar-heading{position:sticky;top:0;z-index:2;background:#fff;padding:16px 10px 14px!important;margin:0 0 6px!important;border-bottom:1px solid #f0f0f0}
+.sidebar-heading strong{font-size:.8rem!important;color:#12304a!important;letter-spacing:.02em!important}
+.sidebar-heading span{font-size:.72rem!important;color:#82918a!important}
+.sidebar-heading button{display:none}
+#nav>.navbtn,.menu-group .navbtn{border:0!important;border-radius:7px!important;padding:10px 13px!important;margin:2px 0!important;font-size:.82rem!important;font-weight:550!important;color:#52645a!important;background:transparent!important;box-shadow:none!important}
+#nav>.navbtn.active,.menu-group .navbtn.active{background:#e0f2e9!important;color:#087346!important;font-weight:750!important;box-shadow:inset 3px 0 #087346!important}
+.menu-group{border:0!important;border-top:1px solid #f0f2f0!important;border-radius:0!important;padding:5px 0!important;background:#fff!important}
+.menu-group[open]{background:#fff!important}
+.menu-group summary{padding:11px 10px!important;border-radius:7px!important;color:#28523c!important;font-size:.81rem!important;font-weight:750!important}
+.menu-group summary:hover{background:#f4f8f5}
+.menu-group .navbtn{margin-left:5px!important;width:calc(100% - 5px)!important}
+.content{height:100%;min-height:0;flex:1 1 auto;overflow:hidden;background:#fff!important}
+.panel{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+#panelContent.overview-panel{background:#fff!important;padding:24px!important}
+.sidebar-backdrop{display:none}
+@media(max-width:768px){
+ .topbar{height:56px;min-height:56px;max-height:56px;flex-basis:56px;padding:0 12px!important}
+ .topbar>div:first-child:before{width:29px;height:29px;flex-basis:29px}
+ .topbar h1{font-size:.9rem!important}
+ .topbar p{display:none}
+ .topbar-actions{gap:6px}
+ .topbar-actions button{padding:8px 9px!important;font-size:.74rem!important}
+ .workspace{display:block!important;position:relative;height:calc(100dvh - 56px)!important}
+ .sidebar{display:flex;position:absolute;z-index:202;left:0;top:0;bottom:0;width:min(82vw,290px);height:100%;max-height:none;transform:translateX(-105%);transition:transform .22s ease;box-shadow:10px 0 26px #102c1b22!important;border-right:1px solid #e1e8ed!important}
+ .workspace.menu-open .sidebar{display:flex;transform:translateX(0)}
+ .sidebar-heading button{display:block}
+ .sidebar-backdrop{display:block;position:absolute;inset:0;z-index:201;background:#10251a70;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+ .workspace.menu-open .sidebar-backdrop{opacity:1;visibility:visible}
+ .content{height:100%;width:100%;min-width:0}
+ .panel{padding:15px!important}
+ #panelContent.overview-panel{padding:15px!important}
+}
+
 </style>
 </head>
 <body>
@@ -131,6 +181,7 @@ body{background:#eaf1ed}
   <section id="dashboard" class="hidden">
     <div class="topbar"><div><h1 id="leaderHeading">RSEEN Leadership Workspace</h1><p id="leaderSub">Your official private leadership account</p></div><div class="topbar-actions"><button id="menuToggle" type="button" aria-expanded="false">☰ Menu</button><button id="logoutBtn" type="button">Log out</button></div></div>
     <div class="workspace" id="workspace">
+      <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
       <nav class="sidebar" id="nav" aria-label="Leadership community menu">
         <div class="sidebar-heading"><div><strong>LPDC MENU</strong><span>Leadership workspace</span></div><button type="button" id="sidebarClose" aria-label="Close menu">×</button></div>
         <button class="navbtn active" data-panel="overview">🏠 Dashboard Overview</button>
@@ -488,6 +539,7 @@ $("authSwitch").addEventListener("click",e=>{
  if(e.target.id==="showLogin")authMode("login");
 });
 $("menuToggle").onclick=()=>{const open=$("workspace").classList.toggle("menu-open");$("menuToggle").setAttribute("aria-expanded",String(open));};
+$("sidebarBackdrop").onclick=()=>{$("workspace").classList.remove("menu-open");$("menuToggle").setAttribute("aria-expanded","false");};
 $("sidebarClose").onclick=()=>{$("workspace").classList.remove("menu-open");$("menuToggle").setAttribute("aria-expanded","false");};
 $("nav").addEventListener("toggle",e=>{if(e.target.matches("details.menu-group")&&e.target.open){$("nav").querySelectorAll("details.menu-group").forEach(d=>{if(d!==e.target)d.open=false;});}},true);
 $("logoutBtn").onclick=async()=>{await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");};
