@@ -387,7 +387,6 @@ $("authSwitch").addEventListener("click",e=>{
 $("menuToggle").onclick=()=>{const open=$("workspace").classList.toggle("menu-open");$("menuToggle").setAttribute("aria-expanded",String(open));};
 $("logoutBtn").onclick=async()=>{await db.auth.signOut({scope:"local"});leader=null;user=null;authMode("login");};
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-panel]");if(b){$("workspace").classList.remove("menu-open");$("menuToggle").setAttribute("aria-expanded","false");showPanel(b.dataset.panel).catch(err=>{$("panelContent").textContent=err.message;});}});
-db.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session?.user&&!leader){verifyLeader().then(openDashboard).catch(async err=>{await db.auth.signOut({scope:"local"});authMode("login");status(err.message||"This account is not authorised for LPDC.");});}});
 (async()=>{const session=await db.auth.getSession();if(session.data?.session){try{await verifyLeader();await openDashboard();}catch(_){await db.auth.signOut({scope:"local"});authMode("login");}}else authMode("login");})();
 })();
 </script>
