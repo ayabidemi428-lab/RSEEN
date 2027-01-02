@@ -5573,7 +5573,13 @@ async function renderStudentNotificationsPanel() {
 
   async function renderRseenLearningChat(isAdmin=false) {
     if(!document.getElementById("rseen-wa-fullscreen-style")){const s=document.createElement("style");s.id="rseen-wa-fullscreen-style";s.textContent=`
-      .rseen-wa-fullscreen{position:fixed!important;z-index:9999;top:var(--rseen-chat-viewport-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;width:100vw!important;height:var(--rseen-chat-viewport-height,100dvh)!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#efeae2!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+      .rseen-wa-fullscreen{position:fixed!important;z-index:99999!important;inset:0!important;top:var(--rseen-chat-viewport-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;width:100vw!important;height:var(--rseen-chat-viewport-height,100dvh)!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#efeae2!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+      .rseen-wa-fullscreen>.rseen-chat-titlebar{flex:0 0 64px!important;min-height:64px!important;height:64px!important;display:flex!important;align-items:center!important;gap:13px!important;padding:0 16px!important;margin:0!important;background:#075b39!important;color:#fff!important;box-shadow:0 2px 8px #0002!important}
+      .rseen-wa-fullscreen .rseen-chat-back{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:2rem;line-height:1}
+      .rseen-wa-fullscreen .rseen-chat-title-wrap{display:flex;flex-direction:column;gap:2px}
+      .rseen-wa-fullscreen .rseen-chat-title-wrap strong{font-size:16px;font-weight:750;color:#fff}
+      .rseen-wa-fullscreen .rseen-chat-title-wrap small{font-size:12px;color:#d8eee1}
+      .rseen-wa-fullscreen>.admin-record-card:not(.rseen-wa-shell){display:none!important}
       .rseen-wa-fullscreen>h3,.rseen-wa-fullscreen>p{display:none!important}
       .rseen-wa-fullscreen>.admin-record-card:not(.rseen-wa-shell){display:none!important}
       .rseen-wa-fullscreen .rseen-wa-room{flex:0 0 auto!important;min-height:56px!important;display:flex!important;align-items:center!important;padding:12px 16px!important;background:#075b39!important;color:#fff!important;font-size:16px!important}
@@ -5608,6 +5614,11 @@ async function renderStudentNotificationsPanel() {
     const auth=await supabaseClient.auth.getSession(),user=auth.data?.session?.user;
     if(!user)return renderAuthPanel(isAdmin?"admin":"student");
     panelContent.innerHTML="";panelContent.classList.add("rseen-wa-fullscreen");window.__rseenChatViewportSync?.();
+    const titlebar=document.createElement("h2");titlebar.className="rseen-chat-titlebar";
+    const back=document.createElement("button");back.type="button";back.className="rseen-chat-back";back.setAttribute("aria-label","Back to dashboard");back.textContent="‹";
+    back.onclick=()=>{const overview=(currentPortal===PORTALS.admin?PORTALS.admin.panels:PORTALS.student.panels).find(x=>x.id==="overview");if(overview)selectPanel(overview);else{panelContent.classList.remove("rseen-wa-fullscreen");panelContent.innerHTML="";}};
+    const titleWrap=document.createElement("span");titleWrap.className="rseen-chat-title-wrap";titleWrap.innerHTML='<strong>RSEEN Community</strong><small>Official community chat</small>';
+    titlebar.append(back,titleWrap);panelContent.append(titlebar);
     const [staffRes,studentRes,leaderRes]=await Promise.all([
       supabaseClient.from("rseen_chat_staff").select("staff_role,display_name").eq("user_id",user.id).maybeSingle(),
       supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle(),
@@ -5616,31 +5627,7 @@ async function renderStudentNotificationsPanel() {
     let role=isAdmin?"admin":staffRes.data?.staff_role||(leaderRes.data?"leader":(studentRes.data?"student":null));
     if(!role){renderMessage("Your account is not authorised to join the RSEEN Learning Community.");return;}
     
-    if(isAdmin){
-      const staffBox=document.createElement("section");staffBox.className="admin-record-card";
-      const staffTitle=document.createElement("h4");staffTitle.textContent="Verify teachers and RSEEN leaders";
-      const staffNote=document.createElement("p");staffNote.textContent="Enter the account user ID from the student/account records, choose the role and save. Only verified accounts can post as teachers or leaders.";
-      const staffForm=document.createElement("form");staffForm.style.cssText="display:grid;gap:8px";
-      const uid=document.createElement("input");uid.required=true;uid.placeholder="Account user ID (UUID)";
-      const staffName=document.createElement("input");staffName.maxLength=100;staffName.placeholder="Display name (optional)";
-      const staffRole=document.createElement("select");[["teacher","Verified Teacher"],["leader","RSEEN Leader"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;staffRole.append(o);});
-      const staffSave=document.createElement("button");staffSave.type="submit";staffSave.className="btn btn-primary";staffSave.textContent="Verify account";
-      const staffStatus=document.createElement("p");staffStatus.setAttribute("role","status");
-      staffForm.append(uid,staffName,staffRole,staffSave,staffStatus);staffBox.append(staffTitle,staffNote,staffForm);
-      const staffList=document.createElement("div");staffList.style.marginTop="10px";staffBox.append(staffList);panelContent.append(staffBox);
-      async function loadStaff(){const r=await supabaseClient.from("rseen_chat_staff").select("user_id,staff_role,display_name,created_at").order("created_at",{ascending: false});staffList.innerHTML="";if(r.error){staffList.textContent="Could not load verified staff: "+r.error.message;return;}if(!r.data?.length){staffList.textContent="No additional teachers or leaders have been verified yet.";return;}r.data.forEach(person=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid #e2e8f0";const label=document.createElement("span");label.textContent=(person.display_name||person.user_id.slice(0,8))+" · "+person.staff_role;const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove access";remove.onclick=async()=>{remove.disabled=true;const x=await supabaseClient.from("rseen_chat_staff").delete().eq("user_id",person.user_id);if(x.error){staffStatus.textContent="Could not remove access: "+x.error.message;remove.disabled=false;}else loadStaff();};row.append(label,remove);staffList.append(row);});}
-      staffForm.onsubmit=async e=>{e.preventDefault();staffSave.disabled=true;staffStatus.textContent="Saving verified role…";const saved=await supabaseClient.from("rseen_chat_staff").upsert({user_id:uid.value.trim(),staff_role:staffRole.value,display_name:staffName.value.trim()||null,verified_by:user.id},{onConflict:"user_id"});staffStatus.textContent=saved.error?"Could not verify account: "+saved.error.message:"Account verified. The user can now join with the selected role.";staffSave.disabled=false;if(!saved.error){staffForm.reset();await loadStaff();}};
-      await loadStaff();
-      const reportsBox=document.createElement("section");reportsBox.className="admin-record-card";const reportsTitle=document.createElement("h4");reportsTitle.textContent="Reported messages";reportsBox.append(reportsTitle);const reportsList=document.createElement("div");reportsList.textContent="Loading reports…";reportsBox.append(reportsList);panelContent.append(reportsBox);
-      const reports=await supabaseClient.from("rseen_chat_reports").select("id,message_id,reporter_id,reason,details,status,created_at").in("status",["open","reviewing"]).order("created_at",{ascending:false}).limit(100);reportsList.innerHTML="";
-      if(reports.error)reportsList.textContent="Could not load reports: "+reports.error.message;
-      else if(!reports.data?.length)reportsList.textContent="No open reports.";
-      else for(const report of reports.data){const row=document.createElement("article");row.style.cssText="padding:10px 0;border-top:1px solid #e2e8f0";const summary=document.createElement("p");summary.textContent="Reason: "+report.reason+" · "+new Date(report.created_at).toLocaleString();const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove reported message";remove.hidden=true;remove.onclick=async()=>{remove.disabled=true;const x=await supabaseClient.from("rseen_chat_messages").update({is_deleted:true}).eq("id",report.message_id);if(x.error){summary.textContent="Could not remove message: "+x.error.message;remove.disabled=false;}else{await supabaseClient.from("rseen_chat_reports").update({status:"resolved"}).eq("id",report.id);summary.textContent="Message removed and report resolved.";remove.remove();}};const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="btn btn-secondary";dismiss.textContent="Dismiss report";dismiss.onclick=async()=>{const x=await supabaseClient.from("rseen_chat_reports").update({status:"dismissed"}).eq("id",report.id);if(x.error)summary.textContent="Could not update report: "+x.error.message;else row.remove();};row.append(summary,remove,dismiss);reportsList.append(row);}
-    }
-
     const shell=document.createElement("section");shell.className="admin-record-card rseen-wa-shell";
-    const roomRow=document.createElement("div");roomRow.className="form-field rseen-wa-room";
-    const roomName=document.createElement("strong");roomName.textContent="RSEEN Community";roomRow.append(roomName);
     const chatSearch=document.createElement("input");chatSearch.type="search";chatSearch.className="rseen-chat-search";chatSearch.placeholder="Search messages…";chatSearch.hidden=true;chatSearch.setAttribute("aria-label","Search messages");
     const applyChatSearch=()=>{const q=chatSearch.value.trim().toLocaleLowerCase();messages.querySelectorAll(".rseen-message-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});};
     const messages=document.createElement("div");messages.className="rseen-wa-feed";messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:14px;background:#efeae2";
@@ -5658,7 +5645,7 @@ async function renderStudentNotificationsPanel() {
     const inputShell=document.createElement("div");inputShell.className="rseen-composer-shell";inputShell.append(plus,composer,send);
     const status=document.createElement("p");status.setAttribute("role","status");
     composer.addEventListener("input",()=>{composer.style.height="auto";composer.style.height=Math.min(composer.scrollHeight,160)+"px";});
-    form.append(replyBar,menu,inputShell,status);shell.append(roomRow,chatSearch,messages,form);panelContent.append(shell);
+    form.append(replyBar,menu,inputShell,status);shell.append(chatSearch,messages,form);panelContent.append(shell);
     let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
     const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
@@ -6008,32 +5995,20 @@ async function renderStudentNotificationsPanel() {
           banner.append(title,post,note);panelContent.insertBefore(banner,panelContent.firstChild);
         }
       } catch(error) { console.warn("Student leadership badge could not be loaded:",error); }
-      const toolsBar = document.createElement("div");
-      toolsBar.className = "rseen-student-panel-tools";
-      toolsBar.setAttribute("aria-label", "Student panel tools");
-      const toolsInfo = document.createElement("span");
-      toolsInfo.textContent = "Your information is securely loaded from RSEEN.";
-      const toolsActions = document.createElement("div");
-      toolsActions.className = "rseen-student-panel-actions";
-      const refreshPanel = document.createElement("button");
-      refreshPanel.type = "button";
-      refreshPanel.className = "btn btn-secondary";
-      refreshPanel.textContent = "↻ Refresh";
-      refreshPanel.addEventListener("click", async () => {
-        refreshPanel.disabled = true;
-        refreshPanel.textContent = "Refreshing…";
-        try { await selectPanel(panel); }
-        finally { refreshPanel.disabled = false; }
-      });
-      const printPanel = document.createElement("button");
-      printPanel.type = "button";
-      printPanel.className = "btn btn-secondary";
-      printPanel.textContent = "Print / Save";
-      printPanel.addEventListener("click", () => window.print());
-      toolsActions.append(refreshPanel);
-      if (["profile","certificates"].includes(panel.id)) toolsActions.append(printPanel);
-      toolsBar.append(toolsInfo, toolsActions);
-      panelContent.appendChild(toolsBar);
+      if (["profile","certificates"].includes(panel.id)) {
+        const toolsBar = document.createElement("div");
+        toolsBar.className = "rseen-student-panel-tools";
+        const toolsActions = document.createElement("div");
+        toolsActions.className = "rseen-student-panel-actions";
+        const printPanel = document.createElement("button");
+        printPanel.type = "button";
+        printPanel.className = "btn btn-secondary";
+        printPanel.textContent = "Print / Save";
+        printPanel.addEventListener("click", () => window.print());
+        toolsActions.append(printPanel);
+        toolsBar.append(toolsActions);
+        panelContent.appendChild(toolsBar);
+      }
     }
     addPanelGuidance(panel);
     if (sidebarNav) {
