@@ -1989,7 +1989,7 @@ examinations:["Your formal monthly assessment","Read the instructions and time l
 "monthly-progress":["Your monthly activity tracker","Track your 8 tests, 8 examinations and 8 course activities from the 1st through the 20th. A new monthly session begins on the 1st of the next month."],
 achievements:["Your academic milestones","Review achievements earned through finalized results and awards published by RSEEN."],
 results:["Understand your academic performance","View your official category marks, weighted overall percentage and achievement level. Results are read-only; use Result Appeals & Academic Review if you believe a correction is needed."],
-"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 24 monthly activities: 8 tests, 8 examinations and 8 course activities. Each test has 12 minutes and each examination has 30 minutes. Complete all activities from the 1st through the 20th. The new monthly session starts on the 1st of the next month; your final score uses the approved 25/70/5 weights."],
+"monthly-marking":["Understand the monthly marking system","Eight selected subjects produce 24 monthly activities: 8 tests, 8 examinations and 8 course activities. Each test has 9 minutes and each examination has 27 minutes. Complete all activities from the 1st through the 20th. The new monthly session starts on the 1st of the next month; your final score uses the approved 25/70/5 weights."],
 rewards:["Celebrate your academic progress","Check your award status and eligibility. Share bank details only through the secure platform when requested."],
 scholarships:["Explore scholarship opportunities","Read eligibility rules and deadlines before applying. Submit accurate information and keep your application reference."],
 certificates:["Your verified achievements","Check your name, class and session. Use the certificate verification details when sharing an issued certificate."],
@@ -4215,8 +4215,8 @@ function addPanelGuidance(panel) {
     intro.textContent="Every student selects exactly 8 approved subjects. The final monthly grade is calculated from examinations, tests and assignments. Courses contribute to the final score alongside assignments, tests and examinations.";
     const weights=document.createElement("div");weights.className="monthly-marking-grid";
     [
-      ["Tests","8 tests · 20 questions each · 12 minutes each","25%"],
-      ["Examinations","8 examinations · 40 questions each · 30 minutes each","70%"],
+      ["Tests","8 tests · 20 questions each · 9 minutes each","25%"],
+      ["Examinations","8 examinations · 40 questions each · 27 minutes each","70%"],
       ["Courses","8 learning activities","5%"]
     ].forEach(([name,count,weight])=>{
       const card=document.createElement("article");card.className="overview-stat-card";
@@ -4560,7 +4560,7 @@ function addPanelGuidance(panel) {
     const heading=document.createElement("h3");
     heading.textContent="Create and publish "+(kind==="all"?"monthly":kind)+" activities";
     const note=document.createElement("p");
-    note.textContent="Create activities only for subject offerings belonging to the selected monthly session. Tests are fixed at 12 minutes and examinations at 30 minutes.";
+    note.textContent="Create activities only for subject offerings belonging to the selected monthly session. Tests are fixed at 9 minutes and examinations at 27 minutes.";
     panelContent.append(heading,note);
     const form=document.createElement("form");form.className="auth-form";
     const field=(label,type,required=true)=>{
@@ -4657,7 +4657,7 @@ function addPanelGuidance(panel) {
           session_id:sessionSelect.value,subject_offering_id:offeringSelect.value,
           activity_type:typeSelect.value,title:titleInput.value.trim(),
           instructions:instructions.value.trim()||null,max_score:maxValue,
-          duration_minutes:typeSelect.value==="examination"?30:typeSelect.value==="test"?12:(duration.value?Number(duration.value):null),
+          duration_minutes:typeSelect.value==="examination"?27:typeSelect.value==="test"?9:(duration.value?Number(duration.value):null),
           available_from:available.value?new Date(available.value).toISOString():null,
           due_at:due.value?new Date(due.value).toISOString():null,
           is_published:published.checked,created_by:user.id
