@@ -1,6 +1,6 @@
-const CACHE_NAME = "rseen-shell-v131";
+const CACHE_NAME = "rseen-shell-v132";
 const APP_SHELL = ["/", "/index.html", "/verify.html", "/styles.css?v=rseen-student-id-white-v127", "/app.js?v=rseen-card-button-v131", "/manifest.json", "/assets/file_000000004b0091f4beb0df8a21e93c12.png?v=rseen-official-logo-20270101", "/assets/classroom-illustration.svg" , "/assets/file_000000005c4891f4be5e1d3ed83db0ab.png?v=rseen-welcome-hero-2027-v4", "/assets/rseen-graduation-hero.svg?v=rseen-welcome-fallback-2027-v4"];
-self.addEventListener("install", event => {
+self.addEventListener("message", event => {\n  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();\n});\n\nself.addEventListener("install", event => {
   event.waitUntil((async () => { const cache = await caches.open(CACHE_NAME); await Promise.allSettled(APP_SHELL.map(url => cache.add(url))); await self.skipWaiting(); })());
 });
 self.addEventListener("activate", event => {
