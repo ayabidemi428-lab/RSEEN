@@ -3030,7 +3030,9 @@ function addPanelGuidance(panel) {
             status.textContent=successMessage;
             try{await renderStudentAiContentPanel(panelId);}catch(refreshError){renderMessage(successMessage+" Your submission is recorded. Refresh this panel to view the updated result.");}
           }catch(error){
-            await saveRseenLocalDraft(activity.id,response);
+            // A local storage failure must not prevent the student from seeing the real server error
+            // or retrying submission. Keep the current on-screen answers available for another attempt.
+            try{await saveRseenLocalDraft(activity.id,response);}catch(draftError){console.warn("RSEEN could not save a local draft; answers remain on screen for retry.",draftError);}
             const submitError=String(error?.message||"Unknown submission error");
             const networkFailure=!navigator.onLine||/network|fetch|timeout|temporar|502|503|504|failed to send/i.test(submitError);
             status.textContent=networkFailure
