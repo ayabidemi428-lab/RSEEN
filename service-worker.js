@@ -1,10 +1,10 @@
-const CACHE_NAME = "rseen-shell-v130";
+const CACHE_NAME = "rseen-shell-v131";
 const APP_SHELL = ["/", "/index.html", "/verify.html", "/styles.css?v=rseen-student-id-white-v127", "/app.js?v=rseen-card-button-v131", "/manifest.json", "/assets/file_000000004b0091f4beb0df8a21e93c12.png?v=rseen-official-logo-20270101", "/assets/classroom-illustration.svg" , "/assets/file_000000005c4891f4be5e1d3ed83db0ab.png?v=rseen-welcome-hero-2027-v4", "/assets/rseen-graduation-hero.svg?v=rseen-welcome-fallback-2027-v4"];
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => { const cache = await caches.open(CACHE_NAME); await Promise.allSettled(APP_SHELL.map(url => cache.add(url))); await self.skipWaiting(); })());
 });
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil((async () => { const keys = await caches.keys(); await Promise.all(keys.filter(key => key.startsWith("rseen-shell-") && key !== CACHE_NAME).map(key => caches.delete(key))); await self.clients.claim(); const clients = await self.clients.matchAll({type:"window",includeUncontrolled:true}); clients.forEach(client => client.postMessage({type:"RSEEN_APP_UPDATED"})); })());
 });
 self.addEventListener("fetch", event => {
   const request = event.request;
