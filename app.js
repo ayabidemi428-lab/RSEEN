@@ -2157,23 +2157,6 @@ function addPanelGuidance(panel) {
     status.className = "overview-live-status";
     status.textContent = isAdmin ? "SECURE ADMINISTRATOR SESSION" : "● Secure account connected";
     copy.append(eyebrow, heading);
-    // Compact quick-access tiles appear immediately below the welcome heading
-    // on both student and administrator dashboard overviews.
-    const quickAccess = document.createElement("nav");
-    quickAccess.className = "overview-quick-access";
-    quickAccess.setAttribute("aria-label", isAdmin ? "Administrator quick access" : "Student quick access");
-    (currentPortal?.panels || []).filter(item => item.id !== "overview" && item.id !== "logout").forEach((item, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "overview-quick-tile";
-      button.style.setProperty("--tile-index", String(index % 8));
-      const label = document.createElement("span");
-      label.textContent = item.label;
-      button.append(label);
-      button.addEventListener("click", () => selectPanel(item));
-      quickAccess.appendChild(button);
-    });
-    copy.appendChild(quickAccess);
     copy.append(description, status);
     // Reuse the exact student graduation photograph shown on the public welcome page.
     // Keep it decorative so it never obscures dashboard text or controls.
