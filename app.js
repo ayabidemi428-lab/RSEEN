@@ -2502,6 +2502,10 @@ function addPanelGuidance(panel) {
     quickSection.className = "rseen-overview-quick-access";
     const quickHeader = document.createElement("div");
     quickHeader.className = "rseen-quick-access-heading";
+    const quickIcon = document.createElement("span");
+    quickIcon.className = "rseen-quick-access-main-icon";
+    quickIcon.textContent = "▦";
+    quickIcon.setAttribute("aria-hidden", "true");
     const quickCopy = document.createElement("div");
     const quickKicker = document.createElement("span");
     quickKicker.className = "overview-section-kicker";
@@ -2513,7 +2517,7 @@ function addPanelGuidance(panel) {
     quickCopy.append(quickKicker, quickTitle, quickDescription);
     const quickCount = document.createElement("span");
     quickCount.className = "rseen-quick-access-count";
-    quickHeader.append(quickCopy, quickCount);
+    quickHeader.append(quickIcon, quickCopy, quickCount);
     const quickSearch = document.createElement("input");
     quickSearch.type = "search";
     quickSearch.className = "rseen-overview-panel-search";
@@ -2589,7 +2593,8 @@ function addPanelGuidance(panel) {
     quickSearch.addEventListener("input", filterQuickPanels);
     quickCategory.addEventListener("change", filterQuickPanels);
     quickSection.append(quickHeader, quickSearch, quickCategory, quickGrid);
-    root.appendChild(quickSection);
+    // Place the searchable panel directory directly below the welcome hero.
+    root.insertBefore(quickSection, statGrid);
 
     const note = document.createElement("p");
     note.className = "overview-data-note";
