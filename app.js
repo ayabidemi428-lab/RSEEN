@@ -3678,6 +3678,17 @@ function addPanelGuidance(panel) {
     const readableStyle=document.createElement("style");
     readableStyle.textContent=`
       #panel-content .excos-panel-hero,#panel-content .excos-profile-card,#panel-content .excos-profile-body,#panel-content .excos-panel-tools{min-width:0;max-width:100%;}
+      #panel-content .excos-panel-hero{background:#087a45!important;color:#fff!important;border-radius:18px;}
+      #panel-content .excos-panel-hero *{color:#fff!important;}
+      #panel-content .excos-profile-card{background:#087a45!important;border:1px solid #087a45!important;border-radius:16px;}
+      #panel-content .excos-profile-body{background:#087a45!important;color:#fff!important;}
+      #panel-content .excos-profile-body *{color:#fff!important;}
+      #panel-content .excos-role-badge{background:#fff!important;color:#087a45!important;padding:6px 10px;border-radius:999px;}
+      #panel-content .excos-profile-body .leadership-view-btn{background:#fff!important;color:#087a45!important;border:1px solid #fff!important;font-weight:800;}
+      #panel-content .excos-count{background:#087a45;color:#fff;padding:7px 12px;border-radius:10px;}
+      #leadership-profile-dialog .leadership-dialog{background:#087a45!important;color:#fff!important;}
+      #leadership-profile-dialog .leadership-dialog *{color:#fff!important;}
+      #leadership-profile-dialog .leadership-dialog-close{background:#fff!important;color:#087a45!important;}
       #panel-content .excos-panel-hero{padding:clamp(18px,4vw,30px);overflow:visible;}
       #panel-content .excos-panel-hero *{max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.55;}
       #panel-content .excos-panel-hero span{display:block;font-size:clamp(12px,2.5vw,14px);letter-spacing:.07em;}
