@@ -5580,11 +5580,14 @@ async function renderStudentNotificationsPanel() {
       .rseen-wa-room label{color:#fff!important}.rseen-wa-room select{width:100%!important;max-width:100%!important;border-radius:8px!important}
       .rseen-wa-description{flex:0 0 auto!important;margin:0!important;padding:7px 14px!important;background:#f7fbf8!important;color:#587064!important;font-size:12px!important}
       .rseen-wa-feed{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0!important;border:0!important;border-radius:0!important;padding:14px clamp(10px,3vw,34px)!important;background-color:#efeae2!important;background-image:radial-gradient(#d8d2c8 .65px,transparent .65px)!important;background-size:14px 14px!important;overscroll-behavior:contain!important}
-      .rseen-wa-composer{flex:0 0 auto!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:7px!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
-      .rseen-wa-composer textarea{flex:1 1 100%!important;width:100%!important;min-height:44px!important;max-height:112px!important;border:1px solid #d3ddd4!important;border-radius:24px!important;padding:13px 16px!important;background:#fff!important}
-      .rseen-wa-composer input[type=file]{max-width:100%;font-size:12px}
-      .rseen-wa-composer button{min-height:40px!important;border-radius:22px!important}
-      .rseen-wa-composer .rseen-wa-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+      .rseen-wa-composer{flex:0 0 auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
+      .rseen-wa-composer .rseen-composer-shell{display:flex;align-items:flex-end;gap:8px;width:100%;padding:6px 8px;background:#fff;border:1px solid #d4ded6;border-radius:26px;box-shadow:0 1px 3px #183b2410}
+      .rseen-wa-composer textarea{flex:1 1 auto!important;width:100%!important;min-width:0!important;min-height:28px!important;max-height:160px!important;resize:none!important;overflow-y:auto!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:18px!important;padding:8px 5px!important;background:transparent!important;line-height:1.45!important}
+      .rseen-wa-composer .rseen-plus{flex:0 0 36px;width:36px;height:36px;min-height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#e9f2ec!important;color:#075b39!important;font-size:25px!important;line-height:1}
+      .rseen-wa-composer .rseen-send{flex:0 0 38px;width:38px;height:38px;min-height:38px!important;padding:0!important;border:0!important;border-radius:50%!important;font-size:18px!important}
+      .rseen-wa-composer .rseen-attach-menu{display:none;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 10px;background:#fff;border:1px solid #dce7df;border-radius:16px;box-shadow:0 8px 24px #173d2818}
+      .rseen-wa-composer .rseen-attach-menu.open{display:flex}
+      .rseen-wa-composer .rseen-attach-menu input[type=file]{max-width:100%;font-size:12px}
       .rseen-wa-fullscreen .wa-bubble{max-width:min(82%,680px);border-radius:12px!important;padding:10px 13px!important}
       @media(max-width:768px){.rseen-wa-fullscreen{top:var(--rseen-chat-viewport-top,0px)!important;height:var(--rseen-chat-viewport-height,100dvh)!important}.rseen-wa-feed{padding:10px 8px!important}.rseen-wa-composer{padding:7px 8px calc(8px + env(safe-area-inset-bottom))!important}.rseen-wa-fullscreen .wa-bubble{max-width:90%}}
     `;document.head.append(s);}
@@ -5631,18 +5634,22 @@ async function renderStudentNotificationsPanel() {
     roomRow.append(roomLabel,roomSelect);
     const roomDescription=document.createElement("p");roomDescription.className="rseen-wa-description";roomDescription.style.color="#64748b";
     const messages=document.createElement("div");messages.className="rseen-wa-feed";messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
-    const form=document.createElement("form");form.className="rseen-wa-composer";form.style.cssText="display:grid;gap:9px";
+    const form=document.createElement("form");form.className="rseen-wa-composer";
     const composer=document.createElement("textarea");composer.rows=1;composer.addEventListener("focus",()=>{window.__rseenChatViewportSync?.();setTimeout(()=>{messages.scrollTop=messages.scrollHeight;},80);});composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
     const emojiBar=document.createElement("div");emojiBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
     ["😀","😂","🥰","❤️","👍","👏","🙏","🎉","🔥","💚","📚","🌟"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.className="btn btn-secondary";b.style.cssText="padding:6px 9px;min-width:38px";b.setAttribute("aria-label","Insert "+emoji);b.onclick=()=>{const at=composer.selectionStart??composer.value.length;composer.value=composer.value.slice(0,at)+emoji+composer.value.slice(at);composer.focus();composer.selectionStart=composer.selectionEnd=at+emoji.length;};emojiBar.append(b);});
     const giftBar=document.createElement("div");giftBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap;align-items:center";const giftSelect=document.createElement("select");giftSelect.setAttribute("aria-label","Choose a gift");giftSelect.innerHTML='<option value="">🎁 Choose a gift</option><option value="🎁|Gift">🎁 Gift</option><option value="🏆|Trophy">🏆 Trophy</option><option value="💐|Flowers">💐 Flowers</option><option value="🎂|Birthday cake">🎂 Birthday cake</option><option value="🌹|Rose">🌹 Rose</option><option value="💝|Heart gift">💝 Heart gift</option><option value="🎊|Celebration">🎊 Celebration</option>';giftBar.append(giftSelect);const replyBar=document.createElement("div");replyBar.style.cssText="display:none;padding:8px 10px;border-left:3px solid #087a49;background:#edf7f0;border-radius:8px;color:#24553a;font-size:13px";let replyTo=null;const clearReply=()=>{replyTo=null;replyBar.style.display="none";replyBar.textContent="";};
     const attach=document.createElement("input");attach.type="file";attach.accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/wav,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     const mediaHint=document.createElement("small");mediaHint.textContent="Share images, videos, voice notes and PDF/Word/PowerPoint/Excel files (maximum 50 MB).";
-    const controls=document.createElement("div");controls.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
     const record=document.createElement("button");record.type="button";record.className="btn btn-secondary";record.textContent="🎙 Record voice note";
-    const send=document.createElement("button");send.type="submit";send.className="btn btn-primary";send.textContent="Send message";
+    const send=document.createElement("button");send.type="submit";send.className="btn btn-primary rseen-send";send.textContent="➤";send.setAttribute("aria-label","Send message");
+    const plus=document.createElement("button");plus.type="button";plus.className="rseen-plus";plus.textContent="+";plus.setAttribute("aria-label","Add image, file, gift or emoji");
+    const menu=document.createElement("div");menu.className="rseen-attach-menu";menu.append(attach,giftBar,record,emojiBar,mediaHint);
+    plus.onclick=()=>{menu.classList.toggle("open");plus.setAttribute("aria-expanded",menu.classList.contains("open")?"true":"false");};
+    const inputShell=document.createElement("div");inputShell.className="rseen-composer-shell";inputShell.append(plus,composer,send);
     const status=document.createElement("p");status.setAttribute("role","status");
-    controls.append(record,send);form.append(replyBar,composer,emojiBar,giftBar,attach,mediaHint,controls,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
+    composer.addEventListener("input",()=>{composer.style.height="auto";composer.style.height=Math.min(composer.scrollHeight,160)+"px";});
+    form.append(replyBar,menu,inputShell,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
     let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
     const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
