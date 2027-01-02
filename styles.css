@@ -6475,3 +6475,24 @@ html{scroll-behavior:smooth}
   #dashboard-shell .overview-hero h2{font-size:21px!important}
   #dashboard-shell .rseen-overview-quick-access,#dashboard-shell .overview-quick-access{padding:10px!important}
 }
+
+
+/* Remove the white dashboard top header completely to free the full viewport for panels. */
+#dashboard-shell>.dashboard-header,
+#dashboard-shell .dashboard-header{
+  display:none!important;
+  height:0!important;min-height:0!important;max-height:0!important;
+  flex:0 0 0!important;padding:0!important;margin:0!important;
+  border:0!important;box-shadow:none!important;overflow:hidden!important;
+}
+#dashboard-shell{top:0!important;inset:0!important;height:100dvh!important;height:100vh!important}
+#dashboard-shell .dashboard-content{
+  flex:1 1 100%!important;height:100%!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+}
+#dashboard-shell .sidebar{max-height:90px!important}
+#dashboard-shell .main-content{min-height:0!important}
+@media(max-width:760px){
+  #dashboard-shell .sidebar{max-height:82px!important}
+  #dashboard-shell .sidebar-nav{min-height:38px!important;max-height:82px!important}
+}
