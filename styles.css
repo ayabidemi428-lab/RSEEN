@@ -6307,6 +6307,8 @@ html{scroll-behavior:smooth}
 #dashboard-shell .rseen-quick-access-count{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#e8f5ec;color:#087a49;font-size:.75rem;font-weight:850}
 #dashboard-shell .rseen-overview-panel-search{width:100%;min-height:44px;margin:0 0 13px;padding:11px 14px;border:1px solid #d6e6db;border-radius:11px;background:#fff;color:#17452e;font-size:.9rem}
 #dashboard-shell .rseen-overview-panel-search:focus{outline:3px solid rgba(8,122,73,.14);border-color:#087a49}
+#dashboard-shell .rseen-overview-panel-category{width:100%;min-height:42px;margin:-4px 0 13px;padding:9px 12px;border:1px solid #d6e6db;border-radius:10px;background:#fff;color:#174b31;font-size:.86rem;font-weight:650}
+#dashboard-shell .rseen-overview-panel-category:focus{outline:3px solid rgba(8,122,73,.14);border-color:#087a49}
 #dashboard-shell .rseen-overview-panel-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #dashboard-shell .rseen-overview-panel-card{display:flex;align-items:center;gap:10px;min-width:0;min-height:72px;padding:11px 12px;border:1px solid #e0ebe3;border-radius:13px;background:#fff;color:#174b31;text-align:left;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
 #dashboard-shell .rseen-overview-panel-card:hover{transform:translateY(-2px);border-color:#9ccdad;box-shadow:0 7px 17px rgba(7,80,48,.09)}
