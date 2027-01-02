@@ -6043,7 +6043,7 @@ async function renderStudentNotificationsPanel() {
     if (portalKey === "admin" && adminAccessVerified) decorateAdminPanel(panel);
     if (portalKey === "admin" && ["results","sessions"].includes(panel.id)) renderMonthlyMarkingGuide("admin");
     if (portalKey === "student" && panel.id === "results") renderMonthlyMarkingGuide("student");
-    if (portalKey === "student" && panel.id !== "logout" && session?.user && panelContent && panelContent.childElementCount) {
+    if (portalKey === "student" && panel.id !== "logout" && session?.user && panelContent && panelContent.childElementCount && !panelContent.classList.contains("chat-fullscreen")) {
       try {
         const leaderStatus=await supabaseClient.from("leadership_profiles").select("position_title,appointed_on").eq("student_user_id",session.user.id).eq("is_published",true).order("appointed_on",{ascending:false}).limit(1).maybeSingle();
         if(leaderStatus.data && !panelContent.querySelector(".rseen-dashboard-leader-banner")){
@@ -6069,7 +6069,7 @@ async function renderStudentNotificationsPanel() {
         panelContent.appendChild(toolsBar);
       }
     }
-    addPanelGuidance(panel);
+    if (!panelContent?.classList.contains("chat-fullscreen")) addPanelGuidance(panel);
     if (sidebarNav) {
       Array.from(sidebarNav.children).forEach(btn => {
         btn.classList.toggle('is-active', btn.textContent === panel.label);
