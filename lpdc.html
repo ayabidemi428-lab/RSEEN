@@ -311,7 +311,7 @@ async function showCommunityChat(root){
  const replyBar=document.createElement("div");replyBar.style.cssText="display:none;flex-basis:100%;padding:8px 12px;background:#eaf5ed;border-left:3px solid #087345;border-radius:8px;color:#24553a;font-size:.84rem";
  let replyTo=null;
  function clearReply(){replyTo=null;replyBar.style.display="none";replyBar.textContent="";}
- composer.append(replyBar,input,attach,gift,file,send);root.append(feed,composer,statusLine);
+ composer.append(replyBar,input,attach,gift,file,send,statusLine);root.append(feed,composer);
  let room=null,channel=null;
  async function render(){
   if(!room)return;
