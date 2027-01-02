@@ -369,7 +369,7 @@ async function showCommunityChat(root){
    if(selected){const ext=(selected.name.split(".").pop()||"bin").replace(/[^a-z0-9]/gi,"").slice(0,8)||"bin";attachment_path=user.id+"/"+room.id+"/"+Date.now()+"-"+crypto.randomUUID()+"."+ext;const up=await db.storage.from("rseen-chat-attachments").upload(attachment_path,selected,{contentType:selected.type,upsert:false});if(up.error)throw up.error;}
    const parts=giftValue?giftValue.split("|"):[],payload={room_id:room.id,sender_id:user.id,sender_role:"leader",message_text:message||(giftValue?"Sent a gift":null),attachment_path,attachment_type:selected?.type||null,attachment_name:selected?.name||null,reply_to_id:replyTo,message_kind:giftValue?"gift":"text",gift_emoji:parts[0]||null,gift_name:parts[1]||null};
    const saved=await db.from("rseen_chat_messages").insert(payload);if(saved.error)throw saved.error;
-   input.value="";file.value="";gift.value="";clearReply();statusLine.textContent="Message sent.";await render();
+   input.value="";input.style.height="auto";file.value="";gift.value="";menu.classList.remove("open");plus.setAttribute("aria-expanded","false");clearReply();statusLine.textContent="Message sent.";await render();
   }catch(err){statusLine.textContent="Message not sent: "+(err.message||"Please try again.");}
   finally{send.disabled=false;input.focus();}
  };
