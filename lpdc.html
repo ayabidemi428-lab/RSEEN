@@ -339,7 +339,7 @@ async function showCommunityChat(root){
 async function showPanel(name){
  if(activeRealtimeChannel){db.removeChannel(activeRealtimeChannel);activeRealtimeChannel=null;}
  document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));
- const root=$("panelContent");root.innerHTML="";const h=document.createElement("h2");root.append(h);
+ const root=$("panelContent");root.classList.remove("chat-fullscreen");root.innerHTML="";const h=document.createElement("h2");root.append(h);
  const addText=(title,body)=>root.append(record(title,body));
  if(name==="overview"){
   root.classList.add("overview-panel");h.remove();
