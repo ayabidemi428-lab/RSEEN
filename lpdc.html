@@ -188,6 +188,11 @@ body{background:#f4f8f5}
 #panelContent.chat-fullscreen .wa-attach-menu input[type=file]{max-width:100%;font-size:12px}
 #panelContent.chat-fullscreen .wa-composer .secondary{background:#e3eee6!important;color:#075b39!important}
 #panelContent.chat-fullscreen .wa-bubble{max-width:min(82%,720px)!important;border-radius:13px!important;padding:10px 13px!important}
+#panelContent.chat-fullscreen .rseen-wa-room{min-height:58px!important;display:flex!important;align-items:center!important;margin:0!important;padding:10px 16px!important;background:#075b39!important;color:#fff!important}
+#panelContent.chat-fullscreen .rseen-wa-room strong{color:#fff!important;font-size:1rem!important}
+#panelContent.chat-fullscreen .rseen-chat-search[hidden]{display:none!important}
+#panelContent.chat-fullscreen .rseen-delete-message[hidden]{display:none!important}
+#panelContent.chat-fullscreen .wa-bubble:has(.rseen-delete-message:not([hidden])){outline:2px solid #16804d}
 #panelContent.chat-fullscreen .status{flex-basis:100%;margin:0!important;padding:0 8px!important}
 @media(max-width:600px){
  #panelContent.chat-fullscreen>h2{flex-basis:58px!important;height:58px!important;min-height:58px!important;padding:0 10px!important}
@@ -369,8 +374,8 @@ async function showCommunityChat(root){
    const meta=document.createElement("small");meta.style.margin="0";meta.textContent=(names.get(m.sender_id)||"RSEEN Leader")+" · "+new Date(m.created_at).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
    identity.append(avatar,meta);bubble.append(identity);
    if(m.reply_to_id){const parent=byId.get(m.reply_to_id);const quote=document.createElement("div");quote.style.cssText="padding:6px 9px;margin:0 0 7px;border-left:3px solid #16804d;background:#edf5ef;border-radius:6px;font-size:.78rem;color:#466451";quote.textContent=parent?"Replying to "+(names.get(parent.sender_id)||"RSEEN Leader")+": "+(parent.message_text||parent.attachment_name||"Gift").slice(0,140):"Reply to an earlier message";bubble.append(quote);}
-   if(m.message_kind==="gift"){const g=document.createElement("div");g.style.cssText="font-size:1.15rem;font-weight:800;color:#075b39";g.textContent=(m.gift_emoji||"🎁")+" "+(m.gift_name||"Gift");bubble.append(g);}
-   const body=document.createElement("div");body.className="wa-text";body.textContent=m.is_deleted?"This message was removed.":m.message_text||"";if(m.message_text||m.is_deleted)bubble.append(body);
+   if(m.message_kind==="gift"&&!m.is_deleted){const g=document.createElement("div");g.style.cssText="font-size:1.15rem;font-weight:800;color:#075b39";g.textContent=(m.gift_emoji||"🎁")+" "+(m.gift_name||"Gift");bubble.append(g);}
+   const body=document.createElement("div");body.className="wa-text";body.textContent=m.is_deleted?"This message was deleted":m.message_text||"";if(m.message_text||m.is_deleted)bubble.append(body);
    if(m.attachment_path&&!m.is_deleted){
     const signed=await db.storage.from("rseen-chat-attachments").createSignedUrl(m.attachment_path,3600);
     if(!signed.error){const url=signed.data.signedUrl,type=m.attachment_type||"";let media;
