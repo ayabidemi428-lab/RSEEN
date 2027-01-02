@@ -2110,6 +2110,32 @@ function addPanelGuidance(panel) {
 }
 
   function renderDashboardOverview(portal, data) {
+    if (!document.getElementById("rseen-overview-quick-access-styles")) {
+      const style = document.createElement("style");
+      style.id = "rseen-overview-quick-access-styles";
+      style.textContent = `
+        .main-content{width:100%;max-width:none;min-width:0}
+        .panel-content:has(>.dashboard-overview){width:100%;max-width:none;min-height:calc(100svh - 130px);padding:clamp(12px,2vw,26px)}
+        .dashboard-overview{width:100%;max-width:none;min-height:calc(100svh - 155px);margin:0 auto;display:flex;flex-direction:column;gap:clamp(12px,1.6vw,20px)}
+        .dashboard-overview .overview-hero{width:100%;min-height:clamp(390px,66svh,700px);display:flex;align-items:center}
+        .overview-hero-copy{width:100%;max-width:none}
+        .overview-quick-access{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;width:100%;margin:15px 0 12px}
+        .overview-quick-tile{min-width:0;min-height:48px;padding:8px 10px;border:1px solid transparent;border-radius:11px;display:flex;align-items:center;justify-content:center;text-align:center;font:700 12px/1.25 inherit;cursor:pointer;overflow-wrap:anywhere;box-shadow:0 3px 10px rgba(0,0,0,.045);transition:transform .15s,box-shadow .15s}
+        .overview-quick-tile:active{transform:scale(.97)}
+        .overview-quick-tile:nth-child(8n+1){background:#e8f1ff;color:#2457a6;border-color:#d4e3fb}
+        .overview-quick-tile:nth-child(8n+2){background:#fff0df;color:#a65313;border-color:#f7dfc5}
+        .overview-quick-tile:nth-child(8n+3){background:#f1eaff;color:#7042a8;border-color:#e5d9fb}
+        .overview-quick-tile:nth-child(8n+4){background:#e5f6eb;color:#087a49;border-color:#ccebd7}
+        .overview-quick-tile:nth-child(8n+5){background:#ffeaf1;color:#a8325a;border-color:#f8d6e2}
+        .overview-quick-tile:nth-child(8n+6){background:#fff7d9;color:#8c6810;border-color:#f1e5b4}
+        .overview-quick-tile:nth-child(8n+7){background:#e1f5f5;color:#08777a;border-color:#c7e9e9}
+        .overview-quick-tile:nth-child(8n){background:#edf0f4;color:#46566b;border-color:#dce2e9}
+        @media(max-width:900px){.overview-quick-access{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-overview .overview-hero{min-height:unset}}
+        @media(max-width:520px){.panel-content:has(>.dashboard-overview){padding:10px}.dashboard-overview{min-height:calc(100svh - 110px)}.overview-quick-access{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.overview-quick-tile{min-height:44px;padding:7px 5px;font-size:11px;border-radius:9px}.dashboard-overview .overview-hero{min-height:unset;padding:22px 16px}.overview-hero-copy{width:100%}}
+      `;
+      document.head.appendChild(style);
+    }
+
     const isAdmin = portal === "admin";
     panelContent.innerHTML = "";
     const root = document.createElement("div");
@@ -2130,7 +2156,25 @@ function addPanelGuidance(panel) {
     const status = document.createElement("span");
     status.className = "overview-live-status";
     status.textContent = isAdmin ? "SECURE ADMINISTRATOR SESSION" : "● Secure account connected";
-    copy.append(eyebrow, heading, description, status);
+    copy.append(eyebrow, heading);
+    // Compact quick-access tiles appear immediately below the welcome heading
+    // on both student and administrator dashboard overviews.
+    const quickAccess = document.createElement("nav");
+    quickAccess.className = "overview-quick-access";
+    quickAccess.setAttribute("aria-label", isAdmin ? "Administrator quick access" : "Student quick access");
+    (currentPortal?.panels || []).filter(item => item.id !== "overview" && item.id !== "logout").forEach((item, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "overview-quick-tile";
+      button.style.setProperty("--tile-index", String(index % 8));
+      const label = document.createElement("span");
+      label.textContent = item.label;
+      button.append(label);
+      button.addEventListener("click", () => selectPanel(item));
+      quickAccess.appendChild(button);
+    });
+    copy.appendChild(quickAccess);
+    copy.append(description, status);
     // Reuse the exact student graduation photograph shown on the public welcome page.
     // Keep it decorative so it never obscures dashboard text or controls.
     const studentImage = document.createElement("img");
