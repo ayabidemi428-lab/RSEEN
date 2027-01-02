@@ -5792,7 +5792,7 @@ async function renderStudentNotificationsPanel() {
         }
         const giftParts=selectedGift?selectedGift.split("|"):[];const saved=await supabaseClient.from("rseen_chat_messages").insert({room_id:activeRoom.id,sender_id:user.id,sender_role:role,message_text:textValue||(selectedGift?"Sent a gift":null),attachment_path,attachment_type:selected?.type||null,attachment_name:selected?.name||null,reply_to_id:replyTo,message_kind:selectedGift?"gift":"text",gift_emoji:giftParts[0]||null,gift_name:giftParts[1]||null}).select("id").single();
         if(saved.error)throw saved.error;
-        composer.value="";attach.value="";giftSelect.value="";clearReply();voiceBlob=null;mediaHint.textContent="Share images, videos, voice notes and PDF/Word/PowerPoint/Excel files (maximum 50 MB).";status.textContent="Message sent.";await loadMessages();
+        composer.value="";composer.style.height="auto";attach.value="";giftSelect.value="";menu.classList.remove("open");plus.setAttribute("aria-expanded","false");clearReply();voiceBlob=null;mediaHint.textContent="Share images, videos, voice notes and PDF/Word/PowerPoint/Excel files (maximum 50 MB).";status.textContent="Message sent.";await loadMessages();
       }catch(err){status.textContent="Message could not be sent: "+(err.message||"Please try again.");status.style.color="#b42318";}
       finally{send.disabled=false;record.disabled=false;}
     };
