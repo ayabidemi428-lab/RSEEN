@@ -6304,7 +6304,7 @@ html{scroll-behavior:smooth}
 #dashboard-shell .rseen-quick-access-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}
 #dashboard-shell .rseen-quick-access-main-icon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#087a49,#075b39);color:#fff;font-size:1.55rem;font-weight:900;box-shadow:0 6px 14px rgba(7,91,57,.18)}
 #dashboard-shell .rseen-quick-access-heading>div{flex:1;min-width:0}
-@media(max-width:520px){#dashboard-shell .rseen-overview-quick-access{padding:15px}#dashboard-shell .rseen-quick-access-main-icon{flex-basis:40px;width:40px;height:40px;border-radius:12px;font-size:1.25rem}#dashboard-shell .rseen-quick-access-heading{gap:9px}}
+@media(max-width:520px){#dashboard-shell .rseen-panel-navigation{gap:7px;margin-bottom:10px;padding:0;background:transparent;border:0}#dashboard-shell .rseen-overview-quick-access{padding:15px}#dashboard-shell .rseen-quick-access-main-icon{flex-basis:40px;width:40px;height:40px;border-radius:12px;font-size:1.25rem}#dashboard-shell .rseen-quick-access-heading{gap:9px}}
 #dashboard-shell .rseen-quick-access-heading h3{margin:5px 0 4px;color:#075b39;font-size:1.22rem}
 #dashboard-shell .rseen-quick-access-heading p{margin:0;color:#64796c;font-size:.88rem;line-height:1.5}
 #dashboard-shell .rseen-quick-access-count{flex:0 0 auto;padding:7px 11px;border-radius:999px;background:#e8f5ec;color:#087a49;font-size:.75rem;font-weight:850}
@@ -6321,7 +6321,7 @@ html{scroll-behavior:smooth}
 #dashboard-shell .rseen-overview-panel-copy strong{color:#174b31;font-size:.83rem;line-height:1.3}
 #dashboard-shell .rseen-overview-panel-copy small{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#708276;font-size:.7rem;line-height:1.35}
 #dashboard-shell .rseen-overview-panel-arrow{color:#087a49;font-size:1.35rem;font-weight:800}
-#dashboard-shell .rseen-panel-navigation{display:flex;align-items:center;gap:9px;margin:0 0 16px;padding:10px 12px;border:1px solid #dcebe1;border-radius:13px;background:#f7fbf8}
+#dashboard-shell .rseen-panel-navigation{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 #dashboard-shell .rseen-panel-navigation button{min-height:38px;padding:8px 13px;border:1px solid #cfe2d5;border-radius:9px;background:#fff;color:#075b39;font-size:.82rem;font-weight:800;cursor:pointer}
 #dashboard-shell .rseen-panel-navigation .rseen-panel-home{background:#087a49;border-color:#087a49;color:#fff}
 #dashboard-shell .rseen-panel-navigation button:focus-visible,#dashboard-shell .rseen-overview-panel-card:focus-visible{outline:3px solid rgba(8,122,73,.25);outline-offset:2px}
