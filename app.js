@@ -2010,29 +2010,15 @@
       panels.forEach(panel=>makeRow(panel,section));
       sidebarNav.appendChild(section); return section;
     };
-    makeSection("★ Favourites",navState.favorites.map(id=>panelById.get(id)).filter(Boolean));
-    makeSection("Recently opened",navState.recent.map(id=>panelById.get(id)).filter(Boolean).slice(0,4));
-    const classify=panel=>{
-      const key=(panel.id+" "+panel.label+" "+(panel.title||"")).toLowerCase();
-      if(/overview|dashboard|home/.test(key))return "Dashboard";
-      if(/profile|account|setting|logout|security|preference/.test(key))return "Account";
-      if(/subject|course|lesson|learning|material|library|syllabus/.test(key))return "Learning Centre";
-      if(/exam|test|assessment|question|assignment|cbt/.test(key))return "Examinations & Assessment";
-      if(/result|mark|score|performance|appeal|grade|ranking/.test(key))return "Results & Performance";
-      if(/certificate|award|achievement|reward|scholarship|gist|winner/.test(key))return "Achievements";
-      if(/student|parent|school|staff|teacher|leader|excos|lpdc|team|permission/.test(key))return "People & Leadership";
-      if(/payment|finance|subscription|receipt|invoice|bank/.test(key))return "Payments & Finance";
-      if(/chat|message|announcement|notification|community|support|feedback|contact/.test(key))return "Communication";
-      if(/website|content|media|banner|page|publication/.test(key))return "Website Management";
-      return portalKey==="admin"?"Administration":"More Services";
-    };
-    const order=portalKey==="admin"
-      ? ["Dashboard","Student Management","Learning Centre","Examinations & Assessment","Results & Performance","Payments & Finance","People & Leadership","Communication","Website Management","Achievements","Administration","Account"]
-      : ["Dashboard","Learning Centre","Examinations & Assessment","Results & Performance","Achievements","Payments & Finance","People & Leadership","Communication","More Services","Account"];
-    const grouped=new Map();
-    visiblePanels.forEach(panel=>{const group=classify(panel);if(!grouped.has(group))grouped.set(group,[]);grouped.get(group).push(panel);});
-    order.forEach(group=>makeSection(group,grouped.get(group)||[]));
-    for(const [group,panels] of grouped)if(!order.includes(group))makeSection(group,panels);
+    // Keep every dashboard panel in one simple, continuous vertical list.
+    const allPanelsSection=document.createElement("section");
+    allPanelsSection.className="rseen-nav-section rseen-nav-all-panels";
+    const allPanelsHeading=document.createElement("div");
+    allPanelsHeading.className="rseen-nav-section-title";
+    allPanelsHeading.textContent="ALL PANELS";
+    allPanelsSection.appendChild(allPanelsHeading);
+    visiblePanels.forEach(panel=>makeRow(panel,allPanelsSection));
+    sidebarNav.appendChild(allPanelsSection);
     menuSearch.addEventListener("input",()=>{
       const term=menuSearch.value.trim().toLocaleLowerCase();
       allRows.forEach(({row,panel})=>{row.hidden=!!term&&!((panel.label+" "+panel.title+" "+panel.id).toLocaleLowerCase().includes(term));});
