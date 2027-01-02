@@ -3021,10 +3021,14 @@ function addPanelGuidance(panel) {
             // The submission RPC persists the complete answer payload atomically.
             const saved=await supabaseClient.rpc("student_submit_rseen_activity",{p_activity_id:activity.id,p_response_text:(timedOut||blankAssignment)?"":response});
             if(saved.error)throw saved.error;
-            await deleteRseenLocalDraft(activity.id);
+            if(saved.data?.success!==true && saved.data?.already_submitted!==true)throw new Error("The server did not confirm your submission. Please try again.");
+            // Once the server confirms the submission, local cleanup and panel refresh are best-effort.
+            // They must never turn a successful server submission into a false failure message.
+            try{await deleteRseenLocalDraft(activity.id);}catch(cleanupError){console.warn("RSEEN submitted; local draft cleanup will be retried later.",cleanupError);}
             closeFocusMode();
-            status.textContent=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:saved.data?.already_submitted?"This activity was already submitted successfully. Your submission has been confirmed.":"Your answers have been submitted successfully.";
-            await renderStudentAiContentPanel(panelId);
+            const successMessage=saved.data?.auto_marked?"Submitted and automatically marked. Score: "+saved.data.score+"/"+activity.max_score:saved.data?.already_submitted?"This activity was already submitted successfully. Your submission has been confirmed.":"Your answers have been submitted successfully.";
+            status.textContent=successMessage;
+            try{await renderStudentAiContentPanel(panelId);}catch(refreshError){renderMessage(successMessage+" Your submission is recorded. Refresh this panel to view the updated result.");}
           }catch(error){
             await saveRseenLocalDraft(activity.id,response);
             const submitError=String(error?.message||"Unknown submission error");
