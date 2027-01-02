@@ -3041,6 +3041,10 @@ function addPanelGuidance(panel) {
           startButton.textContent=kind==="examination"?"Start 27-minute examination":"Start 9-minute test";
           const timer=document.createElement("p");timer.className="assessment-countdown";timer.setAttribute("role","timer");
           startButton.addEventListener("click",async()=>{
+            const examStartNotice=kind==="examination"
+              ?"You are about to begin a 40-question examination.\n\nTime allowed: 27 minutes.\n• The timer starts immediately and cannot be paused.\n• Your answers save automatically while connected.\n• You may move between questions and flag items for review.\n• When time expires, the system submits your saved answers.\n• Leaving the exam may be recorded for administrator review.\n\nAre you ready to begin?"
+              :"You are about to begin a 20-question test.\n\nTime allowed: 9 minutes.\n• The timer starts immediately and cannot be paused.\n• Your answers save automatically while connected.\n• You may move between questions and review before submitting.\n• When time expires, the system submits your saved answers.\n\nAre you ready to begin?";
+            if(!window.confirm(examStartNotice))return;
             startButton.disabled=true;startButton.textContent="Starting securely…";
             // Request native browser fullscreen directly inside the tap gesture.
             // The fixed full-screen RSEEN overlay remains the fallback when denied.
@@ -3060,8 +3064,8 @@ function addPanelGuidance(panel) {
               const logPop=()=>{if(activeAssessmentInProgress){status.textContent="Navigation away from the examination was detected and recorded. Your attempt remains open; return to the exam before time expires.";supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});saveDraft();}};
               const logFullscreenExit=()=>{if(activeAssessmentInProgress&&!document.fullscreenElement){status.textContent="Fullscreen was exited. This incident has been recorded for administrator review. Your exam remains open.";supabaseClient.rpc("record_rseen_assessment_event",{p_activity_id:activity.id,p_event_type:"assessment_window_blur"});}};
               const retryWhenOnline=()=>{if(activeAssessmentInProgress&&!assessmentSubmissionInProgress)saveDraft();};
-              document.addEventListener("visibilitychange",logHidden);window.addEventListener("blur",logBlur);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);window.addEventListener("online",retryWhenOnline);
-              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("blur",logBlur);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);window.removeEventListener("online",retryWhenOnline);};
+              document.addEventListener("visibilitychange",logHidden);window.addEventListener("pagehide",logExit);window.addEventListener("popstate",logPop);document.addEventListener("fullscreenchange",logFullscreenExit);window.addEventListener("online",retryWhenOnline);
+              stopFocusTracking=()=>{document.removeEventListener("visibilitychange",logHidden);window.removeEventListener("pagehide",logExit);window.removeEventListener("popstate",logPop);document.removeEventListener("fullscreenchange",logFullscreenExit);window.removeEventListener("online",retryWhenOnline);};
               autosaveHandle=setInterval(saveDraft,2000);
               adminEndPollHandle=setInterval(async()=>{
                 if(assessmentSubmissionInProgress)return;
