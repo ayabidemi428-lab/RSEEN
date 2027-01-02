@@ -199,6 +199,7 @@ body{background:#f4f8f5}
 }
 
 </style>
+<style id="lpdc-chat-polish">.lpdc-chat-search{width:100%;min-height:44px;padding:10px 14px;border:1px solid #d5e2d8;border-radius:14px;background:#fff;color:#173b2c;font:inherit;outline:none}.lpdc-chat-search:focus{border-color:#16804d;box-shadow:0 0 0 3px #16804d18}.wa-bubble[hidden]{display:none!important}.lpdc-message-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}.lpdc-message-actions button{border-radius:18px!important}.wa-feed{scrollbar-width:thin;scrollbar-color:#a9c4b1 transparent}.wa-composer textarea{font-size:16px;line-height:1.45}.wa-input-shell{display:flex;align-items:flex-end;gap:8px;width:100%;padding:6px 8px;background:#fff;border:1px solid #d4ded6;border-radius:26px;box-shadow:0 1px 3px #183b2410}.wa-plus{flex:0 0 38px;min-width:38px;min-height:38px;border-radius:50%!important;background:#e9f2ec!important;color:#075b39!important;font-size:24px!important;padding:0!important}.wa-send{flex:0 0 40px;min-width:40px;min-height:40px;border-radius:50%!important;padding:0!important}.wa-attach-menu{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;background:#fff;border:1px solid #dce7df;border-radius:16px}.wa-attach-menu.open{display:flex}.chat-fullscreen .wa-feed{flex:1;min-height:0;overflow:auto}.chat-fullscreen .wa-composer{flex:0 0 auto}</style>
 </head>
 <body>
 <div class="shell">
@@ -305,7 +306,9 @@ async function showCommunityChat(root){
  const titleWrap=document.createElement("span");titleWrap.className="wa-title-wrap";titleWrap.innerHTML='<strong>RSEEN Community</strong><small>Leadership group · Official chat</small>';
  heading.replaceChildren(back,titleWrap);
 
+ const chatSearch=document.createElement("input");chatSearch.type="search";chatSearch.className="lpdc-chat-search";chatSearch.placeholder="Search leadership messages…";chatSearch.setAttribute("aria-label","Search leadership messages");
  const feed=document.createElement("div");feed.className="wa-feed";
+ const applyChatSearch=()=>{const q=chatSearch.value.trim().toLocaleLowerCase();feed.querySelectorAll(".wa-bubble").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});};chatSearch.addEventListener("input",applyChatSearch);
  const composer=document.createElement("form");composer.className="wa-composer";
  const input=document.createElement("textarea");input.rows=1;input.addEventListener("focus",()=>{window.__lpdcChatViewportSync?.();setTimeout(()=>{feed.scrollTop=feed.scrollHeight;},80);});input.maxLength=4000;input.placeholder="Type a message…";input.setAttribute("aria-label","Text message");
  const file=document.createElement("input");file.type="file";file.accept="image/*,video/mp4,video/webm,video/quicktime,application/pdf,.docx,.pptx,.xlsx";file.hidden=true;
@@ -322,7 +325,7 @@ async function showCommunityChat(root){
  const replyBar=document.createElement("div");replyBar.style.cssText="display:none;flex-basis:100%;padding:8px 12px;background:#eaf5ed;border-left:3px solid #087345;border-radius:8px;color:#24553a;font-size:.84rem";
  let replyTo=null;
  function clearReply(){replyTo=null;replyBar.style.display="none";replyBar.textContent="";}
- composer.append(replyBar,menu,inputShell,statusLine);root.append(feed,composer);
+ composer.append(replyBar,menu,inputShell,statusLine);root.append(chatSearch,feed,composer);
  let room=null,channel=null;
  async function render(){
   if(!room)return;
@@ -351,11 +354,11 @@ async function showCommunityChat(root){
      bubble.append(media);
     }else{const err=document.createElement("small");err.textContent="Attachment unavailable.";bubble.append(err);}
    }
-   if(!m.is_deleted){const reply=document.createElement("button");reply.type="button";reply.className="secondary";reply.textContent="↩ Reply";reply.style.cssText="padding:5px 9px;margin-top:8px;font-size:.75rem";reply.onclick=()=>{replyTo=m.id;replyBar.textContent="Replying to "+(names.get(m.sender_id)||"RSEEN Leader")+": "+(m.message_text||m.attachment_name||"Gift").slice(0,100)+"  ×";replyBar.style.display="block";replyBar.onclick=clearReply;input.focus();};bubble.append(reply);}
+   if(!m.is_deleted){const actions=document.createElement("div");actions.className="lpdc-message-actions";const reply=document.createElement("button");reply.type="button";reply.className="secondary";reply.textContent="↩ Reply";reply.style.cssText="padding:6px 10px;margin-top:8px;font-size:.75rem";reply.onclick=()=>{replyTo=m.id;replyBar.textContent="Replying to "+(names.get(m.sender_id)||"RSEEN Leader")+": "+(m.message_text||m.attachment_name||"Gift").slice(0,100)+"  ×";replyBar.style.display="block";replyBar.onclick=clearReply;input.focus();};actions.append(reply);if(m.message_text){const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copy";copy.style.cssText="padding:6px 10px;margin-top:8px;font-size:.75rem";copy.onclick=async()=>{try{await navigator.clipboard.writeText(m.message_text);statusLine.textContent="Message copied.";}catch(_){statusLine.textContent="Copy is unavailable in this browser.";}};actions.append(copy);}bubble.append(actions);}
    feed.append(bubble);
   }
   if(!rows.length){const empty=document.createElement("p");empty.className="wa-empty";empty.textContent="Welcome to the RSEEN Leaders Community. Send the first message.";feed.append(empty);}
-  feed.scrollTop=feed.scrollHeight;
+  feed.scrollTop=feed.scrollHeight;applyChatSearch();
  }
  composer.onsubmit=async e=>{
   e.preventDefault();const message=input.value.trim(),selected=file.files?.[0]||null,giftValue=gift.value;
