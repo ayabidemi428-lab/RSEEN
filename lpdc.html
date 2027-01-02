@@ -356,7 +356,7 @@ async function showCommunityChat(root){
  const replyBar=document.createElement("div");replyBar.style.cssText="display:none;flex-basis:100%;padding:8px 12px;background:#eaf5ed;border-left:3px solid #087345;border-radius:8px;color:#24553a;font-size:.84rem";
  let replyTo=null;
  function clearReply(){replyTo=null;replyBar.style.display="none";replyBar.textContent="";}
- const chatShell=document.createElement("section");chatShell.className="admin-record-card rseen-wa-shell";chatShell.style.cssText="display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden";const roomRow=document.createElement("div");roomRow.className="form-field rseen-wa-room";const roomName=document.createElement("strong");roomName.textContent="RSEEN Leadership Community";roomRow.append(roomName);composer.append(replyBar,menu,inputShell,statusLine);chatShell.append(roomRow,chatSearch,feed,composer);root.append(chatShell);
+ const chatShell=document.createElement("section");chatShell.className="admin-record-card rseen-wa-shell";chatShell.style.cssText="display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden";composer.append(replyBar,menu,inputShell,statusLine);chatShell.append(chatSearch,feed,composer);root.append(chatShell);
  let room=null,channel=null;
  async function render(){
   if(!room)return;
