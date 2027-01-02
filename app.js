@@ -5712,16 +5712,12 @@ async function renderStudentNotificationsPanel() {
         else if(["hangup","reject","busy"].includes(sig.signal_type)){callState.textContent=sig.signal_type==="busy"?"The person is already in another call.":"The call has ended.";setTimeout(callCleanup,1200);}
       }
     }).subscribe();
-    const emojiReactions=["👍","❤️","😂","😮","😢","🙏","🎉","👏","🔥","💚"];
-    async function loadMessageReactions(ids){if(!ids.length)return new Map();const r=await supabaseClient.from("rseen_chat_reactions").select("message_id,user_id,emoji").in("message_id",ids);const map=new Map();(r.data||[]).forEach(x=>{if(!map.has(x.message_id))map.set(x.message_id,[]);map.get(x.message_id).push(x);});return map;}
-    async function toggleReaction(messageId,emoji){const existing=await supabaseClient.from("rseen_chat_reactions").select("id").eq("message_id",messageId).eq("user_id",user.id).eq("emoji",emoji).maybeSingle();if(existing.data?.id)await supabaseClient.from("rseen_chat_reactions").delete().eq("id",existing.data.id);else await supabaseClient.from("rseen_chat_reactions").insert({message_id:messageId,user_id:user.id,emoji});await loadMessages();}
     async function loadMessages(){
       if(!activeRoom||loading)return;loading=true;messages.textContent="Loading messages…";
       const result=await supabaseClient.from("rseen_chat_messages").select("id,room_id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(100);
       messages.innerHTML="";
       if(result.error){messages.textContent="Messages could not be loaded: "+result.error.message;loading=false;return;}
       if(!result.data?.length){messages.textContent="No messages yet. Start the discussion with a helpful question.";}
-      const reactionMap=await loadMessageReactions((result.data||[]).map(x=>x.id));
       const senderIds=[...new Set((result.data||[]).map(x=>x.sender_id))];const senderNames=new Map(),senderAvatars=new Map();
       if(senderIds.length){const profiles=await supabaseClient.from("profiles").select("id,full_name,avatar_url").in("id",senderIds);(profiles.data||[]).forEach(p=>{senderNames.set(p.id,p.full_name||"RSEEN member");senderAvatars.set(p.id,p.avatar_url||"");});}const messageById=new Map((result.data||[]).map(x=>[x.id,x]));
 
@@ -5740,14 +5736,10 @@ async function renderStudentNotificationsPanel() {
         }
         if(!item.is_deleted){
           const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="btn btn-secondary";replyButton.textContent="↩ Reply";replyButton.style.cssText="padding:5px 9px;font-size:12px;margin-top:8px";replyButton.onclick=()=>{replyTo=item.id;replyBar.style.display="block";replyBar.textContent="Replying to "+(senderNames.get(item.sender_id)||"RSEEN member")+": "+(item.message_text||item.attachment_name||"Gift").slice(0,110)+" · tap here to cancel";replyBar.onclick=clearReply;composer.focus();};card.append(replyButton);
-          const reactions=document.createElement("div");reactions.style.cssText="display:flex;gap:5px;flex-wrap:wrap;margin-top:8px";
-          const grouped=new Map();(reactionMap.get(item.id)||[]).forEach(r=>grouped.set(r.emoji,(grouped.get(r.emoji)||0)+1));
-          emojiReactions.forEach(emoji=>{const b=document.createElement("button");b.type="button";b.className="btn btn-secondary";b.style.cssText="padding:4px 8px;font-size:12px";b.textContent=emoji+(grouped.has(emoji)?" "+grouped.get(emoji):"");b.onclick=()=>toggleReaction(item.id,emoji);reactions.append(b);});
-          card.append(reactions);
           if(item.sender_id!==user.id){
             const calls=document.createElement("div");calls.style.cssText="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap";
-            const voice=document.createElement("button");voice.type="button";voice.className="btn btn-secondary";voice.textContent="📞 Voice call";voice.onclick=()=>beginCall(item.sender_id,false);
-            const video=document.createElement("button");video.type="button";video.className="btn btn-secondary";video.textContent="📹 Video call";video.onclick=()=>beginCall(item.sender_id,true);
+            const voice=document.createElement("button");voice.type="button";voice.className="btn btn-secondary";voice.textContent="Voice call";voice.onclick=()=>beginCall(item.sender_id,false);
+            const video=document.createElement("button");video.type="button";video.className="btn btn-secondary";video.textContent="Video call";video.onclick=()=>beginCall(item.sender_id,true);
             calls.append(voice,video);card.append(calls);
           }
         }
