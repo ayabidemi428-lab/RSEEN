@@ -5572,9 +5572,26 @@ async function renderStudentNotificationsPanel() {
 
 
   async function renderRseenLearningChat(isAdmin=false) {
+    if(!document.getElementById("rseen-wa-fullscreen-style")){const s=document.createElement("style");s.id="rseen-wa-fullscreen-style";s.textContent=`
+      .rseen-wa-fullscreen{position:fixed!important;z-index:950;inset:64px 0 0 0!important;width:100vw!important;height:calc(100dvh - 64px)!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#efeae2!important;display:flex!important;flex-direction:column!important;gap:0!important;overflow:hidden!important}
+      .rseen-wa-fullscreen>h3,.rseen-wa-fullscreen>p{display:none!important}
+      .rseen-wa-shell{flex:1!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:column!important;gap:0!important;background:#efeae2!important;padding:0!important;overflow:hidden!important}
+      .rseen-wa-room{flex:0 0 auto!important;padding:10px 14px!important;background:#075b39!important;color:#fff!important;border:0!important}
+      .rseen-wa-room label{color:#fff!important}.rseen-wa-room select{width:100%!important;max-width:100%!important;border-radius:8px!important}
+      .rseen-wa-description{flex:0 0 auto!important;margin:0!important;padding:7px 14px!important;background:#f7fbf8!important;color:#587064!important;font-size:12px!important}
+      .rseen-wa-feed{flex:1 1 auto!important;height:auto!important;max-height:none!important;min-height:0!important;border:0!important;border-radius:0!important;padding:14px clamp(10px,3vw,34px)!important;background-color:#efeae2!important;background-image:radial-gradient(#d8d2c8 .65px,transparent .65px)!important;background-size:14px 14px!important;overscroll-behavior:contain!important}
+      .rseen-wa-composer{flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px!important;padding:9px 10px calc(9px + env(safe-area-inset-bottom))!important;background:#f0f2ed!important;border-top:1px solid #dce4dc!important}
+      .rseen-wa-composer textarea{grid-column:1/-1!important;width:100%!important;min-height:48px!important;max-height:112px!important;border:1px solid #d3ddd4!important;border-radius:24px!important;padding:13px 16px!important;background:#fff!important}
+      .rseen-wa-composer input[type=file]{max-width:100%;font-size:12px}
+      .rseen-wa-composer button{min-height:40px!important;border-radius:22px!important}
+      .rseen-wa-composer .rseen-wa-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+      .rseen-wa-fullscreen .wa-bubble{max-width:min(82%,680px);border-radius:12px!important;padding:10px 13px!important}
+      @media(max-width:768px){.rseen-wa-fullscreen{inset:56px 0 0 0!important;height:calc(100dvh - 56px)!important}.rseen-wa-feed{padding:10px 8px!important}.rseen-wa-composer{padding:7px 8px calc(8px + env(safe-area-inset-bottom))!important}.rseen-wa-fullscreen .wa-bubble{max-width:90%}}
+    `;document.head.append(s);}
+
     const auth=await supabaseClient.auth.getSession(),user=auth.data?.session?.user;
     if(!user)return renderAuthPanel(isAdmin?"admin":"student");
-    panelContent.innerHTML="";
+    panelContent.innerHTML="";panelContent.classList.add("rseen-wa-fullscreen");
     const [staffRes,studentRes,leaderRes]=await Promise.all([
       supabaseClient.from("rseen_chat_staff").select("staff_role,display_name").eq("user_id",user.id).maybeSingle(),
       supabaseClient.from("student_profiles").select("user_id").eq("user_id",user.id).maybeSingle(),
@@ -5606,14 +5623,14 @@ async function renderStudentNotificationsPanel() {
       else for(const report of reports.data){const row=document.createElement("article");row.style.cssText="padding:10px 0;border-top:1px solid #e2e8f0";const summary=document.createElement("p");summary.textContent="Reason: "+report.reason+" · "+new Date(report.created_at).toLocaleString();const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove reported message";remove.onclick=async()=>{remove.disabled=true;const x=await supabaseClient.from("rseen_chat_messages").update({is_deleted:true}).eq("id",report.message_id);if(x.error){summary.textContent="Could not remove message: "+x.error.message;remove.disabled=false;}else{await supabaseClient.from("rseen_chat_reports").update({status:"resolved"}).eq("id",report.id);summary.textContent="Message removed and report resolved.";remove.remove();}};const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="btn btn-secondary";dismiss.textContent="Dismiss report";dismiss.onclick=async()=>{const x=await supabaseClient.from("rseen_chat_reports").update({status:"dismissed"}).eq("id",report.id);if(x.error)summary.textContent="Could not update report: "+x.error.message;else row.remove();};row.append(summary,remove,dismiss);reportsList.append(row);}
     }
 
-    const shell=document.createElement("section");shell.className="admin-record-card";shell.style.cssText="display:grid;gap:12px";
-    const roomRow=document.createElement("div");roomRow.className="form-field";
+    const shell=document.createElement("section");shell.className="admin-record-card rseen-wa-shell";shell.style.cssText="display:grid;gap:12px";
+    const roomRow=document.createElement("div");roomRow.className="form-field rseen-wa-room";
     const roomLabel=document.createElement("label");roomLabel.textContent="Choose a discussion room";
     const roomSelect=document.createElement("select");roomSelect.setAttribute("aria-label","Discussion room");
     roomRow.append(roomLabel,roomSelect);
-    const roomDescription=document.createElement("p");roomDescription.style.color="#64748b";
-    const messages=document.createElement("div");messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
-    const form=document.createElement("form");form.style.cssText="display:grid;gap:9px";
+    const roomDescription=document.createElement("p");roomDescription.className="rseen-wa-description";roomDescription.style.color="#64748b";
+    const messages=document.createElement("div");messages.className="rseen-wa-feed";messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
+    const form=document.createElement("form");form.className="rseen-wa-composer";form.style.cssText="display:grid;gap:9px";
     const composer=document.createElement("textarea");composer.rows=3;composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
     const emojiBar=document.createElement("div");emojiBar.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
     ["😀","😂","🥰","❤️","👍","👏","🙏","🎉","🔥","💚","📚","🌟"].forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.className="btn btn-secondary";b.style.cssText="padding:6px 9px;min-width:38px";b.setAttribute("aria-label","Insert "+emoji);b.onclick=()=>{const at=composer.selectionStart??composer.value.length;composer.value=composer.value.slice(0,at)+emoji+composer.value.slice(at);composer.focus();composer.selectionStart=composer.selectionEnd=at+emoji.length;};emojiBar.append(b);});
