@@ -5595,6 +5595,7 @@ async function renderStudentNotificationsPanel() {
     `;document.head.append(s);}
 
     if(!window.__rseenChatViewportSync){window.__rseenChatViewportSync=()=>{const root=document.getElementById("panel-content");const target=root?.classList.contains("rseen-wa-fullscreen")?root:document.querySelector(".rseen-wa-fullscreen");if(!target)return;const vv=window.visualViewport;document.documentElement.style.setProperty("--rseen-chat-viewport-top",(vv?.offsetTop||0)+"px");document.documentElement.style.setProperty("--rseen-chat-viewport-height",(vv?.height||window.innerHeight)+"px");};window.visualViewport?.addEventListener("resize",window.__rseenChatViewportSync);window.visualViewport?.addEventListener("scroll",window.__rseenChatViewportSync);window.addEventListener("resize",window.__rseenChatViewportSync);}
+        const chatPolish=document.createElement("style");chatPolish.textContent=".rseen-chat-search{width:100%;min-height:44px;padding:10px 14px;border:1px solid #d5e2d8;border-radius:14px;background:#fff;color:#173b2c;font:inherit;outline:none}.rseen-chat-search:focus{border-color:#16804d;box-shadow:0 0 0 3px #16804d18}.rseen-message-card[hidden]{display:none!important}.rseen-message-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.rseen-message-actions button{border-radius:18px!important}.rseen-wa-room select{border-radius:12px!important;min-height:44px!important}.rseen-wa-description{margin:0 0 2px!important;font-size:13px;line-height:1.45}.rseen-wa-feed{scrollbar-width:thin;scrollbar-color:#a9c4b1 transparent}";document.head.append(chatPolish);
     const auth=await supabaseClient.auth.getSession(),user=auth.data?.session?.user;
     if(!user)return renderAuthPanel(isAdmin?"admin":"student");
     panelContent.innerHTML="";panelContent.classList.add("rseen-wa-fullscreen");window.__rseenChatViewportSync?.();
@@ -5635,6 +5636,8 @@ async function renderStudentNotificationsPanel() {
     const roomSelect=document.createElement("select");roomSelect.setAttribute("aria-label","Discussion room");
     roomRow.append(roomLabel,roomSelect);
     const roomDescription=document.createElement("p");roomDescription.className="rseen-wa-description";roomDescription.style.color="#64748b";
+    const chatSearch=document.createElement("input");chatSearch.type="search";chatSearch.className="rseen-chat-search";chatSearch.placeholder="Search messages in this chat…";chatSearch.setAttribute("aria-label","Search messages");
+    const applyChatSearch=()=>{const q=chatSearch.value.trim().toLocaleLowerCase();messages.querySelectorAll(".rseen-message-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});};chatSearch.addEventListener("input",applyChatSearch);
     const messages=document.createElement("div");messages.className="rseen-wa-feed";messages.setAttribute("aria-live","polite");messages.style.cssText="display:flex;flex-direction:column;gap:10px;max-height:52vh;min-height:240px;overflow:auto;padding:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px";
     const form=document.createElement("form");form.className="rseen-wa-composer";
     const composer=document.createElement("textarea");composer.rows=1;composer.addEventListener("focus",()=>{window.__rseenChatViewportSync?.();setTimeout(()=>{messages.scrollTop=messages.scrollHeight;},80);});composer.maxLength=4000;composer.placeholder="Write a message to everyone in the RSEEN community…";
@@ -5650,7 +5653,7 @@ async function renderStudentNotificationsPanel() {
     const inputShell=document.createElement("div");inputShell.className="rseen-composer-shell";inputShell.append(plus,composer,send);
     const status=document.createElement("p");status.setAttribute("role","status");
     composer.addEventListener("input",()=>{composer.style.height="auto";composer.style.height=Math.min(composer.scrollHeight,160)+"px";});
-    form.append(replyBar,menu,inputShell,status);shell.append(roomRow,roomDescription,messages,form);panelContent.append(shell);
+    form.append(replyBar,menu,inputShell,status);shell.append(roomRow,roomDescription,chatSearch,messages,form);panelContent.append(shell);
     let recorder=null,stream=null,chunks=[],voiceBlob=null,activeRoom=null,subscription=null,loading=false,activeCall=null,pendingIncomingCall=null,callChannel=null;
     const cleanup=()=>{try{if(subscription)supabaseClient.removeChannel(subscription);if(callChannel)supabaseClient.removeChannel(callChannel);}catch(_){}stream?.getTracks().forEach(t=>t.stop());callCleanup();};
     window.addEventListener("pagehide",cleanup,{once:true});
@@ -5724,7 +5727,7 @@ async function renderStudentNotificationsPanel() {
       if(senderIds.length){const profiles=await supabaseClient.from("profiles").select("id,full_name,avatar_url").in("id",senderIds);(profiles.data||[]).forEach(p=>{senderNames.set(p.id,p.full_name||"RSEEN member");senderAvatars.set(p.id,p.avatar_url||"");});}const messageById=new Map((result.data||[]).map(x=>[x.id,x]));
 
       for(const item of result.data||[]){
-        const card=document.createElement("article");card.style.cssText="background:white;border:1px solid #e2e8f0;border-radius:12px;padding:10px;max-width:100%";
+        const card=document.createElement("article");card.className="rseen-message-card";card.style.cssText="background:white;border:1px solid #e2e8f0;border-radius:16px;padding:12px;max-width:100%;box-shadow:0 2px 8px #153d2510";
         const identity=document.createElement("div");identity.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:7px";const avatar=document.createElement("img");avatar.alt="";avatar.style.cssText="width:30px;height:30px;border-radius:50%;object-fit:cover;background:#dcebe1";if(senderAvatars.get(item.sender_id))avatar.src=senderAvatars.get(item.sender_id);else avatar.hidden=true;const meta=document.createElement("strong");meta.style.cssText="color:#24553a;font-size:13px";meta.textContent=(senderNames.get(item.sender_id)||"RSEEN member")+" · "+(item.sender_role||"member")+" · "+new Date(item.created_at).toLocaleString();identity.append(avatar,meta);card.append(identity);if(item.reply_to_id){const parent=messageById.get(item.reply_to_id);const quote=document.createElement("div");quote.style.cssText="padding:7px 9px;margin:0 0 7px;border-left:3px solid #16804d;background:#edf5ef;border-radius:6px;font-size:12px;color:#466451";quote.textContent=parent?"Replying to "+(senderNames.get(parent.sender_id)||"RSEEN member")+": "+(parent.message_text||parent.attachment_name||"Gift").slice(0,150):"Reply to an earlier message";card.append(quote);}if(item.message_kind==="gift"){const gift=document.createElement("div");gift.style.cssText="font-size:1.2rem;font-weight:800;color:#087345";gift.textContent=(item.gift_emoji||"🎁")+" "+(item.gift_name||"Gift");card.append(gift);}const body=document.createElement("div");body.className="rseen-wa-message-text";body.textContent=item.is_deleted?"This message was removed.":(item.message_text||"");if(body.textContent)card.append(body);
         if(item.attachment_path&&!item.is_deleted){
           const signed=await supabaseClient.storage.from("rseen-chat-attachments").createSignedUrl(item.attachment_path,3600);
@@ -5737,7 +5740,7 @@ async function renderStudentNotificationsPanel() {
           }else{const unavailable=document.createElement("small");unavailable.textContent="Attachment unavailable.";card.append(unavailable);}
         }
         if(!item.is_deleted){
-          const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="btn btn-secondary";replyButton.textContent="↩ Reply";replyButton.style.cssText="padding:5px 9px;font-size:12px;margin-top:8px";replyButton.onclick=()=>{replyTo=item.id;replyBar.style.display="block";replyBar.textContent="Replying to "+(senderNames.get(item.sender_id)||"RSEEN member")+": "+(item.message_text||item.attachment_name||"Gift").slice(0,110)+" · tap here to cancel";replyBar.onclick=clearReply;composer.focus();};card.append(replyButton);
+          const actions=document.createElement("div");actions.className="rseen-message-actions";const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="btn btn-secondary";replyButton.textContent="↩ Reply";replyButton.style.cssText="padding:6px 10px;font-size:12px";replyButton.onclick=()=>{replyTo=item.id;replyBar.style.display="block";replyBar.textContent="Replying to "+(senderNames.get(item.sender_id)||"RSEEN member")+": "+(item.message_text||item.attachment_name||"Gift").slice(0,110)+" · tap here to cancel";replyBar.onclick=clearReply;composer.focus();};actions.append(replyButton);if(item.message_text&&!item.is_deleted){const copy=document.createElement("button");copy.type="button";copy.className="btn btn-secondary";copy.textContent="Copy";copy.style.cssText="padding:6px 10px;font-size:12px";copy.onclick=async()=>{try{await navigator.clipboard.writeText(item.message_text);status.textContent="Message copied."; }catch(_){status.textContent="Copy is unavailable in this browser.";}};actions.append(copy);}card.append(actions);
           if(item.sender_id!==user.id){
             const calls=document.createElement("div");calls.style.cssText="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap";
             const voice=document.createElement("button");voice.type="button";voice.className="btn btn-secondary";voice.textContent="Voice call";voice.onclick=()=>beginCall(item.sender_id,false);
@@ -5752,7 +5755,7 @@ async function renderStudentNotificationsPanel() {
         }
         messages.append(card);
       }
-      messages.scrollTop=messages.scrollHeight;loading=false;
+      messages.scrollTop=messages.scrollHeight;applyChatSearch();loading=false;
     }
     const rooms=await supabaseClient.from("rseen_chat_rooms").select("id,room_key,room_name,description,room_type").eq("is_active",true).eq("room_key","general").limit(1);
     if(rooms.error){renderMessage("Chat rooms could not be loaded: "+rooms.error.message);cleanup();return;}
