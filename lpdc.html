@@ -307,6 +307,11 @@ async function showCommunityChat(root){
  heading.replaceChildren(back,titleWrap);
 
  const chatSearch=document.createElement("input");chatSearch.type="search";chatSearch.className="lpdc-chat-search";chatSearch.placeholder="Search leadership messages…";chatSearch.setAttribute("aria-label","Search leadership messages");
+ const chatManage=document.createElement("div");chatManage.className="lpdc-chat-manage";chatManage.style.cssText="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 0";
+ const clearMine=document.createElement("button");clearMine.type="button";clearMine.className="secondary";clearMine.textContent="Delete chat for me";clearMine.style.cssText="padding:8px 12px;border-radius:18px;font-size:.78rem";
+ const resetEveryone=document.createElement("button");resetEveryone.type="button";resetEveryone.className="secondary";resetEveryone.textContent="Reset chat for everyone";resetEveryone.style.cssText="padding:8px 12px;border-radius:18px;font-size:.78rem;background:#fff1f0;color:#a4262c;border-color:#f3c5c3";resetEveryone.hidden=true;
+ const adminMembership=await db.from("admin_memberships").select("role").eq("user_id",user.id).eq("is_active",true).maybeSingle();const canResetChat=!!adminMembership.data;
+ if(canResetChat)resetEveryone.hidden=false;chatManage.append(clearMine,resetEveryone);
  const feed=document.createElement("div");feed.className="wa-feed";
  const applyChatSearch=()=>{const q=chatSearch.value.trim().toLocaleLowerCase();feed.querySelectorAll(".wa-bubble").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});};chatSearch.addEventListener("input",applyChatSearch);
  const composer=document.createElement("form");composer.className="wa-composer";
@@ -325,11 +330,14 @@ async function showCommunityChat(root){
  const replyBar=document.createElement("div");replyBar.style.cssText="display:none;flex-basis:100%;padding:8px 12px;background:#eaf5ed;border-left:3px solid #087345;border-radius:8px;color:#24553a;font-size:.84rem";
  let replyTo=null;
  function clearReply(){replyTo=null;replyBar.style.display="none";replyBar.textContent="";}
- composer.append(replyBar,menu,inputShell,statusLine);root.append(chatSearch,feed,composer);
+ composer.append(replyBar,menu,inputShell,statusLine);root.append(chatManage,chatSearch,feed,composer);
  let room=null,channel=null;
  async function render(){
   if(!room)return;
-  const r=await db.from("rseen_chat_messages").select("id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",room.id).order("created_at",{ascending:true}).limit(200);
+  const personalState=await db.from("rseen_chat_user_room_state").select("cleared_at").eq("user_id",user.id).eq("room_id",room.id).maybeSingle();
+  let messageQuery=db.from("rseen_chat_messages").select("id,sender_id,sender_role,message_text,attachment_path,attachment_type,attachment_name,message_kind,gift_emoji,gift_name,reply_to_id,created_at,is_deleted").eq("room_id",room.id);
+  if(personalState.data?.cleared_at)messageQuery=messageQuery.gt("created_at",personalState.data.cleared_at);
+  const r=await messageQuery.order("created_at",{ascending:true}).limit(200);
   feed.innerHTML="";
   if(r.error){feed.textContent="Unable to load messages: "+r.error.message;return;}
   const rows=r.data||[],ids=[...new Set(rows.map(x=>x.sender_id))];let names=new Map(),avatars=new Map();
@@ -379,6 +387,8 @@ async function showCommunityChat(root){
  const q=await db.from("rseen_chat_rooms").select("id,room_name").eq("room_key","leaders-community").eq("is_active",true).maybeSingle();
  if(q.error||!q.data){statusLine.textContent="Community chat is unavailable: "+(q.error?.message||"General room not found.");return;}
  room=q.data;
+ clearMine.onclick=async()=>{if(!window.confirm("Delete this chat from your account only? Other leaders will still see all messages."))return;clearMine.disabled=true;try{const saved=await db.from("rseen_chat_user_room_state").upsert({user_id:user.id,room_id:room.id,cleared_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"user_id,room_id"});if(saved.error)throw saved.error;statusLine.textContent="This chat was cleared from your account only.";await render();}catch(e){statusLine.textContent="Could not delete your chat: "+e.message;}finally{clearMine.disabled=false;}};
+ resetEveryone.onclick=async()=>{if(!canResetChat)return;if(!window.confirm("ADMIN ACTION: Permanently delete every message in the LPDC Leaders Chat for ALL members? This cannot be undone."))return;const typed=window.prompt("Type RESET to confirm wiping the LPDC chat for everyone.");if(typed!=="RESET")return;resetEveryone.disabled=true;try{const wiped=await db.from("rseen_chat_messages").delete().eq("room_id",room.id);if(wiped.error)throw wiped.error;statusLine.textContent="LPDC chat reset. All messages have been removed for every member.";await render();}catch(e){statusLine.textContent="Chat reset failed: "+e.message;}finally{resetEveryone.disabled=false;}};
  channel=db.channel("lpdc-chat-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"rseen_chat_messages",filter:"room_id=eq."+room.id},render).subscribe();
  activeRealtimeChannel=channel;
  window.addEventListener("pagehide",()=>{if(channel)db.removeChannel(channel);},{once:true});
