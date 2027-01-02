@@ -3063,6 +3063,14 @@ function addPanelGuidance(panel) {
             if(reason!=="manual"&&networkFailure)setTimeout(()=>submitAssessment(reason,true),3000);
           }
         };
+        // Use an explicit tap handler for the visible Submit button. On some Android
+        // browsers/PWA shells, native form submission can be swallowed before onsubmit.
+        button.type="button";
+        button.addEventListener("click",async event=>{
+          event.preventDefault();
+          if(questionCards.length){showAttemptReview();return;}
+          await submitAssessment("manual",kind==="assignment");
+        });
         form.onsubmit=async event=>{event.preventDefault();if(questionCards.length){showAttemptReview();}else{await submitAssessment("manual",kind==="assignment");}};
         if(timed){
           const startButton=document.createElement("button");startButton.type="button";startButton.className="btn btn-primary";
