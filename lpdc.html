@@ -48,6 +48,30 @@ body{background:#eaf1ed}
 .wa-composer button{width:auto;padding:13px 22px;border-radius:24px}
 .chat-fullscreen{display:flex;flex-direction:column;gap:8px;background:#f4f8f5!important}\n@media(max-width:760px){.workspace{display:grid;grid-template-columns:minmax(0,1fr);position:relative}.sidebar{display:none;position:absolute;z-index:20;left:0;top:0;bottom:0;width:min(86vw,330px);max-height:none;height:100%;box-shadow:12px 0 30px #102c1b30;border-right:1px solid var(--line);overflow:auto}.workspace.menu-open .sidebar{display:block}.content{min-width:0}.panel{padding:13px}.topbar{padding:10px 12px}.topbar h1{font-size:1rem}.topbar p{font-size:.72rem}.topbar-actions button{padding:9px 10px;font-size:.78rem}.wa-feed{height:calc(100% - 125px);padding:9px}.wa-bubble{max-width:88%}}
 .chat-fullscreen h2{flex:0 0 auto}
+/* LPDC overview refinement */
+#panelContent.overview-panel{background:#f5faf6;padding:clamp(16px,2.5vw,30px);color:#173b2c}
+.overview-hero{position:relative;overflow:hidden;border-radius:22px;padding:clamp(22px,3vw,34px);background:linear-gradient(120deg,#06472e,#087345 62%,#15945a);color:#fff;box-shadow:0 14px 30px #06472e20}
+.overview-hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff25;border-radius:50%;right:-55px;top:-105px;box-shadow:0 0 0 28px #ffffff0b,0 0 0 58px #ffffff08}
+.overview-kicker{font-size:.72rem;font-weight:850;letter-spacing:.16em;text-transform:uppercase;color:#c8f1d8}
+.overview-hero h2{color:#fff!important;font-size:clamp(1.55rem,3vw,2.2rem);margin:9px 0 8px!important;max-width:720px}
+.overview-hero p{color:#e0f4e7;line-height:1.65;margin:0;max-width:720px}
+.overview-role{display:inline-flex;margin-top:17px;padding:8px 12px;border:1px solid #ffffff55;border-radius:999px;color:#fff;font-weight:750;font-size:.82rem}
+.overview-section-title{font-size:1.03rem;font-weight:850;color:#12452f;margin:25px 0 12px}
+.overview-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.overview-stat{background:#fff;border:1px solid #dce9e0;border-radius:16px;padding:16px;min-width:0;box-shadow:0 5px 16px #0b583008}
+.overview-stat span{display:block;color:#668071;font-size:.75rem;font-weight:750;margin-bottom:8px}
+.overview-stat strong{display:block;color:#075b39;font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+.overview-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.overview-action{border:1px solid #d6e7dc;border-radius:14px;background:#fff;color:#075b39;padding:15px 12px;text-align:left;font-weight:800;min-height:78px;transition:transform .15s,box-shadow .15s}
+.overview-action:hover{transform:translateY(-2px);box-shadow:0 8px 20px #075b3915}
+.overview-action small{display:block;color:#6b8275;font-weight:500;margin-top:5px;line-height:1.35}
+.overview-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.overview-info{background:#fff;border:1px solid #dce9e0;border-radius:16px;padding:17px;min-width:0}
+.overview-info h3{font-size:.96rem;color:#075b39;margin:0 0 8px}
+.overview-info p{margin:0;white-space:pre-wrap;color:#526d5d;line-height:1.65;overflow-wrap:anywhere}
+.overview-empty{color:#829488!important;font-style:italic}
+@media(max-width:900px){.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#panelContent.overview-panel{padding:14px}.overview-hero{border-radius:17px;padding:21px 18px}.overview-stats{gap:8px}.overview-stat{padding:13px}.overview-stat strong{font-size:.9rem}.overview-info-grid{grid-template-columns:1fr}.overview-action{min-height:70px;padding:12px}}
 </style>
 </head>
 <body>
@@ -188,7 +212,25 @@ async function showPanel(name){
  document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.panel===name));
  const root=$("panelContent");root.innerHTML="";const h=document.createElement("h2");root.append(h);
  const addText=(title,body)=>root.append(record(title,body));
- if(name==="overview"){h.textContent="Leadership Overview";root.append(record("Welcome, "+leader.full_name,"This is your private RSEEN leadership workspace. Use the sections to review your appointment, responsibilities, meetings, reports and official communication.",leader.position_title));const grid=document.createElement("div");grid.className="grid";[[leader.position_title,"Official position"],[leader.appointment_status||"Appointment record","Appointment status"],[leader.tenure_start||"Not specified","Tenure begins"],[leader.tenure_end||"Not specified","Tenure ends"]].forEach(([v,l])=>{const x=document.createElement("div");x.className="stat";const b=document.createElement("strong");b.textContent=v;const sm=document.createElement("small");sm.textContent=l;x.append(b,sm);grid.append(x);});root.append(grid);addText("Your leadership vision",leader.vision);addText("Message to the RSEEN community",leader.student_message);return;}
+ if(name==="overview"){
+  root.classList.add("overview-panel");h.remove();
+  const hero=document.createElement("section");hero.className="overview-hero";
+  const kicker=document.createElement("div");kicker.className="overview-kicker";kicker.textContent="RSEEN · LEADERSHIP PORTAL";
+  const title=document.createElement("h2");title.textContent="Welcome back, "+leader.full_name;
+  const intro=document.createElement("p");intro.textContent="Your leadership workspace brings your responsibilities, communication and team activities together in one place.";
+  const role=document.createElement("span");role.className="overview-role";role.textContent=leader.position_title||"Appointed Leader";
+  hero.append(kicker,title,intro,role);root.append(hero);
+  const statsTitle=document.createElement("div");statsTitle.className="overview-section-title";statsTitle.textContent="Your appointment at a glance";root.append(statsTitle);
+  const grid=document.createElement("div");grid.className="overview-stats";
+  [[leader.position_title||"Not specified","OFFICIAL POSITION"],[leader.appointment_status||"Appointed","APPOINTMENT STATUS"],[leader.tenure_start?new Date(leader.tenure_start).toLocaleDateString():"Not specified","TENURE START"],[leader.tenure_end?new Date(leader.tenure_end).toLocaleDateString():"Ongoing / not specified","TENURE END"]].forEach(([value,label])=>{const card=document.createElement("article");card.className="overview-stat";const small=document.createElement("span");small.textContent=label;const strong=document.createElement("strong");strong.textContent=value;card.append(small,strong);grid.append(card);});root.append(grid);
+  const actionTitle=document.createElement("div");actionTitle.className="overview-section-title";actionTitle.textContent="Quick access";root.append(actionTitle);
+  const actions=document.createElement("div");actions.className="overview-actions";
+  [["💬","Community Chat","Connect with appointed leaders","chat"],["📅","Meeting Calendar","View and join meetings","meetings"],["✉️","Private Messages","Contact a leader privately","private-messages"],["👤","My Profile","View your leadership profile","profile"]].forEach(([icon,label,desc,panel])=>{const button=document.createElement("button");button.type="button";button.className="overview-action";button.innerHTML=icon+" "+escapeHtml(label)+"<small>"+escapeHtml(desc)+"</small>";button.addEventListener("click",()=>showPanel(panel));actions.append(button);});root.append(actions);
+  const infoTitle=document.createElement("div");infoTitle.className="overview-section-title";infoTitle.textContent="Leadership direction & community message";root.append(infoTitle);
+  const info=document.createElement("div");info.className="overview-info-grid";
+  [["Your leadership vision",leader.vision],["Message to the RSEEN community",leader.student_message]].forEach(([label,value])=>{const card=document.createElement("article");card.className="overview-info";const heading=document.createElement("h3");heading.textContent=label;const p=document.createElement("p");p.textContent=value||"This information has not yet been added to your official leadership profile.";if(!value)p.className="overview-empty";card.append(heading,p);info.append(card);});root.append(info);
+  return;
+ }
  if(name==="chat"){await showCommunityChat(root);return;}
  if(name==="profile"){h.textContent="My Leadership Profile";if(leader.photo_url){const img=document.createElement("img");img.src=leader.photo_url;img.alt="Leadership profile";img.style.cssText="width:104px;height:104px;border-radius:50%;object-fit:cover";root.append(img);}addText("Full name",leader.full_name);addText("Official position",leader.position_title);addText("Biography",leader.biography);addText("Vision",leader.vision);addText("Achievements",leader.achievements);addText("Appointment category",leader.profile_category);return;}
  if(name==="duties"){h.textContent="Duties & Responsibilities";addText("Official responsibilities",leader.responsibilities);addText("Appointment",leader.position_title+" · "+(leader.appointment_status||"Recorded"));addText("Leadership conduct","Use this workspace responsibly. Your appointment does not grant Founder or administrator permissions. Administrative changes remain with authorised RSEEN administration.");return;}
